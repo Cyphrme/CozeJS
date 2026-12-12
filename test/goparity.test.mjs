@@ -69,3 +69,24 @@ test('Verify and Meta check member types like Go Coz.UnmarshalJSON', async () =>
 	}
 	assert.equal(await Coz.Verify(withMember('"cad":"AA"'), key), true);
 });
+
+test('Meta copies pay now, tmb, and typ as written, even if null, "", or 0', async () => {
+	for (const [p, want] of [
+		['{"alg":"ES256","tmb":null}', { tmb: null }],
+		['{"alg":"ES256","tmb":""}', { tmb: '' }],
+		['{"alg":"ES256","typ":null}', { typ: null }],
+		['{"alg":"ES256","typ":""}', { typ: '' }],
+		['{"alg":"ES256","now":0}', { now: 0 }],
+	]) {
+		const meta = await Coz.Meta(`{"pay":${p},"sig":"${sig}"}`);
+		for (const [f, v] of Object.entries(want)) {
+			assert.ok(f in meta, p + ': ' + f + ' missing');
+			assert.equal(meta[f], v, p + ': ' + f);
+		}
+	}
+	// Missing fields stay missing.
+	const meta = await Coz.Meta(`{"pay":{"alg":"ES256"},"sig":"${sig}"}`);
+	for (const f of ['now', 'tmb', 'typ']) {
+		assert.ok(!(f in meta), f + ' should be missing');
+	}
+});
