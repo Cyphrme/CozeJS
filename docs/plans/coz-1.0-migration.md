@@ -1,13 +1,13 @@
-# PLAN: CozJs Coz 1.0 Migration
+# PLAN: CozJS Coz 1.0 Migration
 
 <!--
-  Migrate CozJs from pre-1.0 Coze conventions to Coz v1.0 specification.
+  Migrate CozJS from pre-1.0 Coze conventions to Coz v1.0 specification.
   See sketch for full exploration and decision journal.
 -->
 
 ## Goal
 
-Migrate CozJs from pre-1.0 Coze conventions to the Coz v1.0 specification as
+Migrate CozJS from pre-1.0 Coze conventions to the Coz v1.0 specification as
 implemented in the Go reference (`Cyphrme/Coz` v1.0.0). This is a breaking API
 change encompassing field renames (`iat`→`now`, `kid`→`tag`, `x`→`pub`,
 `d`→`prv`), internal `coze`→`coz` naming, behavioral additions (conditional
