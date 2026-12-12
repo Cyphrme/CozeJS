@@ -29,8 +29,8 @@ cp coz.min.js verifier/coz.min.js
 ## Simple Coz Verifier
 The simple verifier is self-contained in `/verifier`.
 
-- [Cyphr.me   hosted Power  Coz Verifier](https://cyphr.me/coze)
-- [Cyphr.me   hosted Simple Coz Verifier](https://cyphr.me/coze_verifier_simple/coze.html)
+- [Cyphr.me   hosted Power  Coz Verifier](https://cyphr.me/coz)
+- [Cyphr.me   hosted Simple Coz Verifier](https://cyphr.me/coz_verifier_simple/coz.html)
 - [Github.com hosted Simple Coz Verifier](https://cyphrme.github.io/CozJS/verifier/coz.html)
 
 To run the simple verifier locally, especially useful for local development, use
