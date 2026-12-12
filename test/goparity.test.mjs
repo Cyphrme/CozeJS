@@ -91,13 +91,11 @@ test('Meta copies pay now, tmb, and typ as written, even if null, "", or 0', asy
 	}
 });
 
-test('Meta rejects a null sig like Go Meta, but allows a missing or empty sig', async () => {
-	await assert.rejects(Coz.Meta(`{"pay":${pay},"sig":null}`), { message: 'Meta: pay and/or sig is nil' });
-	await assert.rejects(Coz.Meta(`{"pay":${pay},"sig": null }`), { message: 'Meta: pay and/or sig is nil' });
-	// Go's MetaWithAlg allows a missing sig, and so does Meta, which takes an alg.
-	for (const c of [`{"pay":${pay}}`, `{"pay":${pay},"sig":""}`]) {
+test('Meta allows a missing, null, or empty sig and returns cad without czd, like Go', async () => {
+	for (const c of [`{"pay":${pay}}`, `{"pay":${pay},"sig":null}`, `{"pay":${pay},"sig":""}`]) {
 		const meta = await Coz.Meta(c);
-		assert.equal(meta.cad, 'XzrXMGnY0QFwAKkr43Hh-Ku3yUS8NVE0BdzSlMLSuTU');
-		assert.ok(!('czd' in meta));
+		assert.equal(meta.cad, 'XzrXMGnY0QFwAKkr43Hh-Ku3yUS8NVE0BdzSlMLSuTU', c);
+		assert.ok(!('czd' in meta), c);
+		assert.ok(!('sig' in meta), c);
 	}
 });

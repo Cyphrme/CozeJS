@@ -359,10 +359,6 @@ async function Meta(coz, alg) {
 		throw new TypeError("Meta: coz must be a raw JSON string, not an object.");
 	}
 	const members = await CheckMembers(coz);
-	// Go's Meta rejects a null sig. Meta allows a missing sig, like Go's MetaWithAlg.
-	if (members.get("sig") === "null") {
-		throw new Error("Meta: pay and/or sig is nil");
-	}
 	const rawPay = members.get("pay");
 	const pay = CheckPay(rawPay, "Meta");
 	let meta = {};
