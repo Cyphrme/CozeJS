@@ -193,8 +193,9 @@ async function CheckMembers(text) {
 
 /**
 CheckPay validates the raw pay of a coz like Go's Pay.unmarshal: pay must be
-an object or null, its standard fields must have Go's types, and now and rvk
-must be plain integer tokens in range. A null pay is an empty pay in Go.
+an object or null, its standard fields must have the types Coz specifies, alg
+and tmb must not be empty, and now and rvk must be non-negative integers up to
+2^53 - 1. A null pay is an empty pay in Go.
 @param   {string|undefined}  rawPay  Raw pay text, or undefined if missing.
 @param   {string}            name    Caller name for error messages.
 @returns {object}                    The parsed pay, {} for null.
@@ -211,17 +212,24 @@ function CheckPay(rawPay, name) {
 		throw new Error(`${name}: coz.pay must be an object or null.`);
 	}
 	const pay = JSON.parse(rawPay);
-	// Go's Pay type only accepts strings for these, or null.
+	// Standard fields, if present, must have the type Coz specifies.
 	for (const f of ["alg", "tmb", "typ"]) {
-		if (pay[f] !== undefined && pay[f] !== null && typeof pay[f] !== "string") {
+		if (pay[f] !== undefined && typeof pay[f] !== "string") {
 			throw new Error(`${name}: coz.pay.${f} must be a string.`);
+		}
+	}
+	// A present alg or tmb can't be absent, so it must not be empty.
+	for (const f of ["alg", "tmb"]) {
+		if (pay[f] === "") {
+			throw new Error(`${name}: coz.pay.${f} must not be empty.`);
 		}
 	}
 	// Go decodes pay.tmb as B64, which rejects non-canonical base64.
 	if (typeof pay.tmb === "string") {
 		B64ToUint8Array(pay.tmb);
 	}
-	// Spec: "rvk and now must be a positive integer less than 2^53 – 1".
+	// Spec: "rvk and now must be non-negative integers less than or equal to
+	// 2^53 – 1".
 	// Checked on the raw token since 1.0 and 1e2 are not integers in Go.
 	const payMembers = RawMembers(rawPay);
 	for (const f of ["now", "rvk"]) {
@@ -240,8 +248,9 @@ coz, with insignificant whitespace removed.  The digest is never taken from a
 parsed and re-serialized object, which would hide duplicate names and change
 number and key forms.  coz must be strictly valid JSON (see Parse), no
 duplicate names at any depth and no invalid UTF-8, and its members must have
-Go's types.  pay must be an object, or null which Go treats as an empty pay.
-If set, pay.alg and pay.tmb must match with cozKey.  Missing sig returns false.
+the types Coz specifies.  pay must be an object, or null which Go treats as an
+empty pay.  If set, pay.alg and pay.tmb must match with cozKey.  Missing sig
+returns false.
 @param  {string}   coz          Raw coz JSON. e.g. `{"pay":{...},"sig":"..."}`
 @param  {Key}      cozKey       Public Coz key for verification.
 @return {boolean}
@@ -381,7 +390,7 @@ async function Meta(coz, alg) {
 		throw new Error(`Meta: coz.pay.alg (${pay.alg}) and parameter alg (${alg}) do not match. `)
 	}
 
-	// Copy these if present, even if null, "", or 0, so they are as written.
+	// Copy these if present, even if "" or 0, so they are as written.
 	if (pay.now !== undefined) {
 		meta.now = pay.now
 	}
