@@ -54,3 +54,51 @@ test('Signed objects verify once serialized', async () => {
 	const c = await Coz.SignCozRaw({ pay: { msg: 'hi', now: 1, n: 1.5 } }, key);
 	assert.equal(await Coz.Verify(JSON.stringify(c), pub), true);
 });
+
+/**
+countImports wraps crypto.subtle.importKey for one call of fn and returns how many keys fn imported.
+@param   {function(): Promise<void>} fn
+@returns {Promise<number>}
+ */
+async function countImports(fn) {
+	const orig = crypto.subtle.importKey;
+	let n = 0;
+	crypto.subtle.importKey = function (...args) {
+		n++;
+		return orig.apply(this, args);
+	};
+	try {
+		await fn();
+	} finally {
+		crypto.subtle.importKey = orig;
+	}
+	return n;
+}
+
+test('repeated and concurrent verifies import a key once', async () => {
+	const k = await Coz.NewKey('ES256');
+	const coz = JSON.stringify(await Coz.SignCozRaw({ pay: { msg: 'cache', alg: 'ES256' } }, k));
+	const pub = { alg: k.alg, pub: k.pub };
+	const n = await countImports(async () => {
+		assert.equal(await Coz.Verify(coz, pub), true);
+		assert.equal(await Coz.Verify(coz, pub), true);
+		assert.deepEqual(await Promise.all([1, 2, 3].map(() => Coz.Verify(coz, pub))), [true, true, true]);
+	});
+	assert.equal(n, 1);
+});
+
+test('a changed pub re-imports and never uses the stale key', async () => {
+	const a = await Coz.NewKey('ES256');
+	const b = await Coz.NewKey('ES256');
+	const cozA = JSON.stringify(await Coz.SignCozRaw({ pay: { msg: 'a', alg: 'ES256' } }, a));
+	const cozB = JSON.stringify(await Coz.SignCozRaw({ pay: { msg: 'b', alg: 'ES256' } }, b));
+	const key = { alg: 'ES256', pub: a.pub };
+	assert.equal(await Coz.Verify(cozA, key), true);
+
+	key.pub = b.pub; // Same object, now b's key.
+	const n = await countImports(async () => {
+		assert.equal(await Coz.Verify(cozA, key), false);
+		assert.equal(await Coz.Verify(cozB, key), true);
+	});
+	assert.equal(n, 1);
+});

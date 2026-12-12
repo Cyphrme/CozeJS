@@ -25,6 +25,13 @@ export {
 */
 
 
+/**
+verifyKeys caches the imported public CryptoKey of a Coz key object, with the
+alg and pub it was imported from, since importing is costly.
+@type {WeakMap<Key, {alg: Alg, pub: B64, key: Promise<CryptoKey>}>}
+ */
+const verifyKeys = new WeakMap();
+
 var CryptoKey = {
 	/**
 	New returns a ECDSA CryptoKeyPair. 
@@ -69,6 +76,13 @@ var CryptoKey = {
 			throw new Error("CryptoKey.FromCozKey: unsupported CryptoKey algorithm: " + cozKey.alg);
 		}
 
+		// Reuse the cached public CryptoKey unless alg or pub changed.
+		const isPublic = isEmpty(cozKey.prv) || onlyPublic;
+		const cached = verifyKeys.get(cozKey);
+		if (isPublic && cached !== undefined && cached.alg === cozKey.alg && cached.pub === cozKey.pub) {
+			return await cached.key;
+		}
+
 		// Create a new JWK that can be used to create and "import" a CryptoKey.
 		// JWK fields x, y, d are W3C/JOSE standard names — NOT Coz field names.
 		var jwk = {};
@@ -84,14 +98,14 @@ var CryptoKey = {
 		// Public CryptoKey "crypto.subtle.importKey" needs key use to be "verify"
 		// even though this doesn't exist in JWK RFC or IANA registry. (2021/05/12)
 		// Gawd help us.  Private CryptoKey needs key `use` to be "sign".
-		if (isEmpty(cozKey.prv) || onlyPublic) {
+		if (isPublic) {
 			var signOrVerify = "verify";
 		} else {
 			signOrVerify = "sign";
 			jwk.d = cozKey.prv;
 		}
 
-		return await crypto.subtle.importKey(
+		const key = crypto.subtle.importKey(
 			"jwk",
 			jwk, {
 			name: Alg.GenAlgs.ECDSA,
@@ -100,6 +114,11 @@ var CryptoKey = {
 			true,
 			[signOrVerify]
 		);
+		if (!isPublic) {
+			return await key;
+		}
+		verifyKeys.set(cozKey, { alg: cozKey.alg, pub: cozKey.pub, key: key });
+		return await key;
 	},
 
 	/**
