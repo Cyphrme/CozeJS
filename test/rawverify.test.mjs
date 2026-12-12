@@ -102,3 +102,20 @@ test('a changed pub re-imports and never uses the stale key', async () => {
 	});
 	assert.equal(n, 1);
 });
+
+test('a changed pub or tmb is never checked against a stale thumbprint', async () => {
+	const a = await Coz.NewKey('ES256');
+	const b = await Coz.NewKey('ES256');
+	const cozA = JSON.stringify(await Coz.Sign({ pay: { msg: 'a' } }, a));
+	const cozB = JSON.stringify(await Coz.Sign({ pay: { msg: 'b' } }, b));
+	const key = { alg: 'ES256', pub: a.pub };
+	assert.equal(await Coz.Verify(cozA, key), true);
+	assert.equal(await Coz.Verify(cozA, key), true); // Cached.
+
+	key.pub = b.pub; // Same object, now b's key.
+	await assert.rejects(Coz.Verify(cozA, key), /tmb mismatch/); // pay.tmb is a's.
+	assert.equal(await Coz.Verify(cozB, key), true);
+
+	key.tmb = a.tmb; // Claims a's thumbprint with b's pub.
+	await assert.rejects(Coz.Verify(cozB, key), /does not match its pub/);
+});

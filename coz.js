@@ -266,7 +266,7 @@ async function Verify(coz, cozKey) {
 		throw new Error("Verify: Coz key alg mismatch with coz.pay.alg.");
 	}
 	// Recompute tmb from pub so a key can't claim another key's tmb.
-	let tmb = await CZK.Thumbprint(cozKey);
+	let tmb = await CTK.CryptoKey.Thumbprint(cozKey);
 	if (!isEmpty(cozKey.tmb) && cozKey.tmb !== tmb) {
 		throw new Error("Verify: Coz key tmb does not match its pub.");
 	}
