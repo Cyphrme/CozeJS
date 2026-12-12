@@ -193,9 +193,9 @@ async function CheckMembers(text) {
 
 /**
 CheckPay validates the raw pay of a coz like Go's Pay.unmarshal: pay must be
-an object or null, its standard fields must have Go's types (strings for alg,
-tmb, and typ, never null), alg and tmb must not be empty, and now and rvk
-must be plain integer tokens in range. A null pay is an empty pay in Go.
+an object or null, its standard fields must have the types Coz specifies, alg
+and tmb must not be empty, and now and rvk must be non-negative integers up to
+2^53 - 1. A null pay is an empty pay in Go.
 @param   {string|undefined}  rawPay  Raw pay text, or undefined if missing.
 @param   {string}            name    Caller name for error messages.
 @returns {object}                    The parsed pay, {} for null.
@@ -247,8 +247,9 @@ coz, with insignificant whitespace removed.  The digest is never taken from a
 parsed and re-serialized object, which would hide duplicate names and change
 number and key forms.  coz must be strictly valid JSON (see Parse), no
 duplicate names at any depth and no invalid UTF-8, and its members must have
-Go's types.  pay must be an object, or null which Go treats as an empty pay.
-If set, pay.alg and pay.tmb must match with cozKey.  Missing sig returns false.
+the types Coz specifies.  pay must be an object, or null which Go treats as an
+empty pay.  If set, pay.alg and pay.tmb must match with cozKey.  Missing sig
+returns false.
 @param  {string}   coz          Raw coz JSON. e.g. `{"pay":{...},"sig":"..."}`
 @param  {Key}      cozKey       Public Coz key for verification.
 @return {boolean}
