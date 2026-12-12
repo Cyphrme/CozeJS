@@ -17,12 +17,12 @@ This project uses [predicate](https://github.com/nrdxp/predicate) for agent conf
 
 ## Project Overview
 
-**CozJs** is the official JavaScript implementation of the [Coz](https://github.com/Cyphrme/Coz) cryptographic JSON messaging specification. Coz defines a human-readable, JSON-native signing and verification protocol built on defined cipher suites (`alg`). CozJs implements Coz core for browser environments using the W3C SubtleCrypto API.
+**CozJS** is the official JavaScript implementation of the [Coz](https://github.com/Cyphrme/Coz) cryptographic JSON messaging specification. Coz defines a human-readable, JSON-native signing and verification protocol built on defined cipher suites (`alg`). CozJS implements Coz core for browser environments using the W3C SubtleCrypto API.
 
-The Go reference implementation ([Cyphrme/Coz](https://github.com/Cyphrme/Coz)) is the canonical specification source. CozJs must maintain behavioral parity with the Go implementation for all supported algorithms. **This implementation is currently behind the Coz 1.0 spec and is being updated to reach parity.**
+The Go reference implementation ([Cyphrme/Coz](https://github.com/Cyphrme/Coz)) is the canonical specification source. CozJS must maintain behavioral parity with the Go implementation for all supported algorithms. **This implementation is currently behind the Coz 1.0 spec and is being updated to reach parity.**
 
 > [!NOTE]
-> The project was formerly named "Coze" / "CozeJS". The spec has been renamed to **Coz** to avoid an SEO conflict. Use "Coz" and "CozJs" in all new work.
+> The project was formerly named "Coze" / "CozeJS". The spec has been renamed to **Coz** to avoid an SEO conflict. Use "Coz" and "CozJS" in all new work.
 
 **Supported algorithms:** ES256, ES384, ES512 (via SubtleCrypto). ES224 is omitted because the W3C WebCryptoAPI excludes P-224.
 
@@ -30,7 +30,7 @@ The Go reference implementation ([Cyphrme/Coz](https://github.com/Cyphrme/Coz)) 
 
 ## Build & Commands
 
-CozJs uses **esbuild** to bundle ESM modules into distributable files. No npm-based build pipeline — the build script uses esbuild directly.
+CozJS uses **esbuild** to bundle ESM modules into distributable files. No npm-based build pipeline — the build script uses esbuild directly.
 
 - **Build core:** `esbuild join.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz.min.js`
 - **Build all (core + extensions):** `cd all && esbuild join_all.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_all.min.js`
@@ -57,7 +57,7 @@ CozJs uses **esbuild** to bundle ESM modules into distributable files. No npm-ba
 
 ## Architecture
 
-CozJs is structured as a flat set of ESM modules bundled via a join file:
+CozJS is structured as a flat set of ESM modules bundled via a join file:
 
 | File           | Purpose                                               |
 | :------------- | :---------------------------------------------------- |
@@ -81,7 +81,7 @@ CozJs is structured as a flat set of ESM modules bundled via a join file:
 
 ## Testing
 
-CozJs uses [BrowserTestJS](https://github.com/Cyphrme/BrowserTestJS) for in-browser unit testing. Tests run in the browser because cryptographic operations depend on SubtleCrypto, which is only available in browser contexts.
+CozJS uses [BrowserTestJS](https://github.com/Cyphrme/BrowserTestJS) for in-browser unit testing. Tests run in the browser because cryptographic operations depend on SubtleCrypto, which is only available in browser contexts.
 
 - **Test runner:** BrowserTestJS (no Node.js test runner)
 - **Run tests:** `cd verifier/browsertest && go run server.go` → navigate to `https://localhost:8082`

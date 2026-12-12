@@ -1,11 +1,11 @@
-![Coz](verifier/coze_logo_zami_white_450x273.png)
+![Coz](verifier/coz_logo_zami_white_450x273.png)
 
 For Coz, please see the README in the [Main Coz Project.](https://github.com/Cyphrme/Coz)
 
 For your project use `coz.min.js`.
 
 
-# Developing CozJs
+# Developing CozJS
 ## How to Build
 ##### Install esbuild
 
@@ -16,7 +16,7 @@ go install github.com/evanw/esbuild/cmd/esbuild@v0.15.8
 ```
 
 [Alternatively, see esbuild's installation instructions.][1]
-Also, [CozJs npm](https://www.npmjs.com/package/coze).  
+Also, [CozJS npm](https://www.npmjs.com/package/coze).  
 
 ##### Create the Coz distribution file. 
 
@@ -45,7 +45,7 @@ And then go to https://localhost:8082/coz.html in your browser.
 
 
 ## Testing
-CozJs uses <a href="https://github.com/Cyphrme/BrowserTestJS">BrowserTestJS</a>
+CozJS uses <a href="https://github.com/Cyphrme/BrowserTestJS">BrowserTestJS</a>
 for running unit tests in the browser. The test can run as a [Github
 page.](https://cyphrme.github.io/CozJS/verifier/browsertest/browsertest.html)
 
@@ -59,7 +59,7 @@ go run server.go
 Then go to `https://localhost:8082`.
 
 
-# CozJs Gotchas
+# CozJS Gotchas
 - ⚠️ **Constant Time** ⚠️- Javascript is not constant time.  Until there's something available
 	with constant time guarantees, like [constant time
 	WASM](https://cseweb.ucsd.edu/~dstefan/pubs/renner:2018:ct-wasm.pdf), this
@@ -68,7 +68,7 @@ Then go to `https://localhost:8082`.
 - ⚠️ **Duplicates** ⚠️- Duplicate detection is unavailable for Javascript objects
 	as Javascript objects always have unique fields with last-value-wins. (This of
 	course does not apply to strings or any serialized UTF-8 form).  The
-	solution CozJs uses is that String/UTF-8/serialized form must be checked for
+	solution CozJS uses is that String/UTF-8/serialized form must be checked for
 	duplicates by calling function `CheckDuplicate`.  This is slow and
 	unfortunate, but for security reasons required as different versions of
 	Javascript have different behaviors.
@@ -79,8 +79,8 @@ Then go to `https://localhost:8082`.
 	This is the wrong design decision for a plethora of reasons and the correct
 	behavior is error-on-duplicate, but there's nothing we can do about that on
 	our side without implementing our own primitives.  As currently designed, no
-	JSON parsing is done within CozJs, and so CozJs inherits the
-	last-value-wins behaviour from Javascript, thus the CozJs provided function
+	JSON parsing is done within CozJS, and so CozJS inherits the
+	last-value-wins behaviour from Javascript, thus the CozJS provided function
 	`CheckDuplicate` must be called for correct behavior.  See notes on
 	`test_Duplicate`.
 	
@@ -94,11 +94,11 @@ Then go to `https://localhost:8082`.
 	186](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-4.pdf) defines
 	curves P-224, the [W3C recommendation omits
 	it](https://www.w3.org/TR/WebCryptoAPI/#dfn-EcKeyGenParams) and thus is not
-	implemented in Javascript.  The Javascript version of CozJs will probably only
+	implemented in Javascript.  The Javascript version of CozJS will probably only
 	support ES256, ES384, and ES512.  
 
 - **Ed25519** — The W3C Web Cryptography API recommendation omits Ed25519, so an
-	external package that implements the Ed25519 primitive is needed.  CozJs uses
+	external package that implements the Ed25519 primitive is needed.  CozJS uses
 	[Paul Miller's noble-ed25519](https://github.com/paulmillr/noble-ed25519),
 	which provides Ed25519ph (prehash) support needed for Coz's digest-then-sign
 	architecture.  The upcoming [FIPS

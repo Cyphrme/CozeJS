@@ -1,4 +1,4 @@
-// Checks CozJs against the Go-generated vectors in test/vectors/vectors.json.
+// Checks CozJS against the Go-generated vectors in test/vectors/vectors.json.
 // See test/vectors/gen for how they are made.
 
 import { test } from 'node:test';
@@ -21,7 +21,7 @@ skipReason returns why vector v can't be checked yet, or false.
 */
 function skipReason(v) {
 	if (!digestAlgs.includes(v.alg)) {
-		return `${v.alg} is not supported by CozJs yet`;
+		return `${v.alg} is not supported by CozJS yet`;
 	}
 	if (Object.keys(v.coz.pay).length === 0) {
 		return 'Meta does not support the empty coz yet';
@@ -39,7 +39,7 @@ for (const v of vectors) {
 	});
 }
 
-// ECDSA algs CozJs signs and verifies.  ES224 has no WebCrypto support.
+// ECDSA algs CozJS signs and verifies.  ES224 has no WebCrypto support.
 const verifyAlgs = ['ES256', 'ES384', 'ES512'];
 
 for (const v of vectors.filter(v => verifyAlgs.includes(v.alg))) {
@@ -58,7 +58,7 @@ for (const alg of verifyAlgs) {
 
 test('rejects v0.8 sig over pay instead of cad', async () => {
 	const v = vectors.find(v => v.name === 'GoldenCoz');
-	// Pre-1.0 CozJs signed pay directly; Coz 1.0 signs cad (Go Coz #71).
+	// Pre-1.0 CozJS signed pay directly; Coz 1.0 signs cad (Go Coz #71).
 	const coz = { pay: v.coz.pay, sig: 'OJ4_timgp-wxpLF3hllrbe55wdjhzGOLgRYsGO1BmIMYbo4VKAdgZHnYyIU907ZTJkVr8B81A2K8U4nQA6ONEg' };
 	assert.equal(await Coz.Verify(coz, v.key), false);
 });
