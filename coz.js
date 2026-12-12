@@ -193,7 +193,8 @@ async function CheckMembers(text) {
 
 /**
 CheckPay validates the raw pay of a coz like Go's Pay.unmarshal: pay must be
-an object or null, its standard fields must have Go's types, and now and rvk
+an object or null, its standard fields must have Go's types (strings for alg,
+tmb, and typ, never null), alg and tmb must not be empty, and now and rvk
 must be plain integer tokens in range. A null pay is an empty pay in Go.
 @param   {string|undefined}  rawPay  Raw pay text, or undefined if missing.
 @param   {string}            name    Caller name for error messages.
@@ -211,10 +212,16 @@ function CheckPay(rawPay, name) {
 		throw new Error(`${name}: coz.pay must be an object or null.`);
 	}
 	const pay = JSON.parse(rawPay);
-	// Go's Pay type only accepts strings for these, or null.
+	// Standard fields are strictly typed, so null is an error and not absent.
 	for (const f of ["alg", "tmb", "typ"]) {
-		if (pay[f] !== undefined && pay[f] !== null && typeof pay[f] !== "string") {
+		if (pay[f] !== undefined && typeof pay[f] !== "string") {
 			throw new Error(`${name}: coz.pay.${f} must be a string.`);
+		}
+	}
+	// A present alg or tmb can't be absent, so it must not be empty.
+	for (const f of ["alg", "tmb"]) {
+		if (pay[f] === "") {
+			throw new Error(`${name}: coz.pay.${f} must not be empty.`);
 		}
 	}
 	// Go decodes pay.tmb as B64, which rejects non-canonical base64.
@@ -381,7 +388,7 @@ async function Meta(coz, alg) {
 		throw new Error(`Meta: coz.pay.alg (${pay.alg}) and parameter alg (${alg}) do not match. `)
 	}
 
-	// Copy these if present, even if null, "", or 0, so they are as written.
+	// Copy these if present, even if "" or 0, so they are as written.
 	if (pay.now !== undefined) {
 		meta.now = pay.now
 	}

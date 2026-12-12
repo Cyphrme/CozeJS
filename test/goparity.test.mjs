@@ -70,11 +70,8 @@ test('Verify and Meta check member types like Go Coz.UnmarshalJSON', async () =>
 	assert.equal(await Coz.Verify(withMember('"cad":"AA"'), key), true);
 });
 
-test('Meta copies pay now, tmb, and typ as written, even if null, "", or 0', async () => {
+test('Meta copies pay now and typ as written, even if "" or 0', async () => {
 	for (const [p, want] of [
-		['{"alg":"ES256","tmb":null}', { tmb: null }],
-		['{"alg":"ES256","tmb":""}', { tmb: '' }],
-		['{"alg":"ES256","typ":null}', { typ: null }],
 		['{"alg":"ES256","typ":""}', { typ: '' }],
 		['{"alg":"ES256","now":0}', { now: 0 }],
 	]) {
@@ -88,6 +85,22 @@ test('Meta copies pay now, tmb, and typ as written, even if null, "", or 0', asy
 	const meta = await Coz.Meta(`{"pay":{"alg":"ES256"},"sig":"${sig}"}`);
 	for (const f of ['now', 'tmb', 'typ']) {
 		assert.ok(!(f in meta), f + ' should be missing');
+	}
+});
+
+test('Meta and Verify reject a null typ and a null or empty alg or tmb', async () => {
+	for (const [p, ok] of [
+		['{"alg":null}', false],
+		['{"alg":""}', false],
+		['{"alg":"ES256","tmb":null}', false],
+		['{"alg":"ES256","tmb":""}', false],
+		['{"alg":"ES256","typ":null}', false],
+		['{"alg":"ES256","typ":""}', true],
+	]) {
+		const c = `{"pay":${p},"sig":"${sig}"}`;
+		for (const f of [() => Coz.Meta(c, 'ES256'), () => Coz.Verify(c, key)]) {
+			if (ok) { await f(); } else { await assert.rejects(f(), p); }
+		}
 	}
 });
 
