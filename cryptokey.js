@@ -270,6 +270,11 @@ var CryptoKey = {
 	@returns {boolean}
 	*/
 	VerifyArrayBuffer: async function (alg, cryptoKey, msg, sig) {
+		// A sig must be exactly SigSize bytes so it has one encoding (Go Coz #45).
+		if (sig.byteLength !== Alg.SigSize(alg)) {
+			return false;
+		}
+
 		// Currently, CozJS is only ECDSA.  For ECDSA, only accept low-S
 		// signatures.  
 		if (!(await IsSigLowS(alg, sig))) {
@@ -370,7 +375,7 @@ function IsLowS(alg, s) {
 	if (typeof s !== "bigint") {
 		throw new Error("IsLowS: s is not of type bigint");
 	}
-	return Alg.CurveHalfOrder(alg) > s;
+	return Alg.CurveHalfOrder(alg) >= s; // s == floor(n/2) is low, as in Go.
 }
 
 /** 
