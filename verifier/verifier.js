@@ -65,19 +65,29 @@ function Copy() {
 
 
 
+// isJSON returns whether text parses as JSON, ignoring strictness.
+function isJSON(text) {
+	try {
+		JSON.parse(text);
+		return true;
+	} catch (e) {
+		return false;
+	}
+}
+
 async function Verify() {
 	Reset();
 	console.log(InputMsg.value, InputKey.value);
 
 	try {
-		var coz = JSON.parse(InputMsg.value);
+		var coz = Coz.Parse(InputMsg.value);
 	} catch (e) {
 		OutMsg.innerText = "❌ Error parsing coz - " + e;
 		return;
 	}
 
 	try {
-		var key = JSON.parse(InputKey.value);
+		var key = Coz.Parse(InputKey.value);
 		var verified = await Coz.Verify(coz, key);
 
 		if (Coz.IsRevoked(key)) {
@@ -103,7 +113,7 @@ async function Sign() {
 	console.log(InputMsg.value, InputKey.value);
 
 	try {
-		var cozKey = JSON.parse(InputKey.value);
+		var cozKey = Coz.Parse(InputKey.value);
 	} catch (e) {
 		console.log();
 		OutMsg.innerText = "❌ Error parsing key - " + e;
@@ -111,8 +121,13 @@ async function Sign() {
 	}
 
 	try {
-		var coz = JSON.parse(InputMsg.value);
+		var coz = Coz.Parse(InputMsg.value);
 	} catch (e) {
+		// Duplicates and invalid UTF-8 are errors, not a string message.
+		if (isJSON(InputMsg.value)) {
+			OutMsg.innerText = "❌ Error parsing coz - " + e;
+			return;
+		}
 		// Assume string on JSON parse error. 
 		let pay = {
 			msg: InputMsg.value,

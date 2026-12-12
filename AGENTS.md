@@ -95,7 +95,7 @@ CozJS uses [BrowserTestJS](https://github.com/Cyphrme/BrowserTestJS) for in-brow
 This is a **cryptographic library**. Security considerations are paramount:
 
 - **Constant time:** JavaScript provides no constant-time guarantees. This library is vulnerable to timing attacks. This is an inherent platform limitation pending [constant-time WASM](https://cseweb.ucsd.edu/~dstefan/pubs/renner:2018:ct-wasm.pdf).
-- **Duplicate detection:** JavaScript objects silently accept duplicate keys (last-value-wins in ES6). `CheckDuplicate` must be called on serialized JSON for security-critical operations.
+- **Duplicate detection:** JavaScript objects silently accept duplicate keys (last-value-wins in ES6). Use `Parse` (or `CheckJSON`) on serialized JSON for security-critical operations; it throws on duplicate names and invalid UTF-8.
 - **Signature canonicalization:** ECDSA signatures must be non-malleable. Signing functions must produce canonical (low-S) signatures.
 - **Never commit private keys** or test keys with real value.
 - **Coz spec compliance:** All cryptographic operations must match the behavior of the Go reference implementation. Cross-implementation test vectors in the Coz spec are authoritative.

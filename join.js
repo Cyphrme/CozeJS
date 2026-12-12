@@ -22,5 +22,6 @@
 export * from './canon.js';
 export * from './alg.js';
 export * from './coz.js';
+export * from './json.js';
 export * from './key.js';
 export * from './cryptokey.js';

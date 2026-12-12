@@ -68,20 +68,21 @@ Then go to `https://localhost:8082`.
 - ⚠️ **Duplicates** ⚠️- Duplicate detection is unavailable for Javascript objects
 	as Javascript objects always have unique fields with last-value-wins. (This of
 	course does not apply to strings or any serialized UTF-8 form).  The
-	solution CozJS uses is that String/UTF-8/serialized form must be checked for
-	duplicates by calling function `CheckDuplicate`.  This is slow and
-	unfortunate, but for security reasons required as different versions of
-	Javascript have different behaviors.
+	solution CozJS uses is that String/UTF-8/serialized form must be parsed with
+	`Parse` (or checked with `CheckJSON`), which throws on duplicate names at any
+	depth, lone surrogates (invalid UTF-8), and data after the top level value,
+	like Go Coz.  This is slow and unfortunate, but for security reasons required
+	as different versions of Javascript have different behaviors.
 	
 	In ES5, duplicates should fail in strict mode, which is the correct behavior
 	for a JSON parser.  ES6 experienced regression, and objects in ES6
 	terrifyingly permit duplicate fields with last-value-wins.  
 	This is the wrong design decision for a plethora of reasons and the correct
 	behavior is error-on-duplicate, but there's nothing we can do about that on
-	our side without implementing our own primitives.  As currently designed, no
-	JSON parsing is done within CozJS, and so CozJS inherits the
-	last-value-wins behaviour from Javascript, thus the CozJS provided function
-	`CheckDuplicate` must be called for correct behavior.  See notes on
+	our side without implementing our own primitives.  `Verify` and the other
+	functions take already parsed objects, which have inherited the
+	last-value-wins behaviour from Javascript, thus incoming strings must be
+	parsed with `Parse` first.  Unknown members are allowed.  See notes on
 	`test_Duplicate`.
 	
 	See also https://github.com/json5/json5-spec/issues/38#issuecomment-1224158640
