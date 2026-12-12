@@ -131,6 +131,7 @@ var CryptoKey = {
 	Thumbprint returns the thumbprint of a Coz key, computed from its alg and
 	pub.  It caches the result in verifyKeys, so Verify does not recompute the
 	thumbprint on every call while the key object's alg and pub are unchanged.
+	Thumbprint is a JS-only extra that is not in the Go reference.
 	@param   {Key}  cozKey  Coz key with `alg` and `pub` minimally populated.
 	@returns {B64}          Thumbprint
 	@throws  {error}
