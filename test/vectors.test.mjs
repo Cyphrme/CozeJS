@@ -38,3 +38,27 @@ for (const v of vectors) {
 		assert.equal(meta.czd, v.czd, 'czd');
 	});
 }
+
+// ECDSA algs CozJs signs and verifies.  ES224 has no WebCrypto support.
+const verifyAlgs = ['ES256', 'ES384', 'ES512'];
+
+for (const v of vectors.filter(v => verifyAlgs.includes(v.alg))) {
+	test(`verifies ${v.name}`, async () => {
+		assert.equal(await Coz.VerifyPay(JSON.stringify(v.coz.pay), v.key, v.coz.sig), true);
+	});
+}
+
+for (const alg of verifyAlgs) {
+	test(`sign and verify ${alg}`, async () => {
+		const v = vectors.find(v => v.alg === alg);
+		const coz = await Coz.SignCozRaw({ pay: structuredClone(v.coz.pay) }, v.key);
+		assert.equal(await Coz.Verify(coz, v.key), true);
+	});
+}
+
+test('rejects v0.8 sig over pay instead of cad', async () => {
+	const v = vectors.find(v => v.name === 'GoldenCoz');
+	// Pre-1.0 CozJs signed pay directly; Coz 1.0 signs cad (Go Coz #71).
+	const coz = { pay: v.coz.pay, sig: 'OJ4_timgp-wxpLF3hllrbe55wdjhzGOLgRYsGO1BmIMYbo4VKAdgZHnYyIU907ZTJkVr8B81A2K8U4nQA6ONEg' };
+	assert.equal(await Coz.Verify(coz, v.key), false);
+});
