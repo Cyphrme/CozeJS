@@ -2,7 +2,7 @@
 
 For Coz, please see the README in the [Main Coz Project.](https://github.com/Cyphrme/Coz)
 
-For your project use `coze.min.js`.
+For your project use `coz.min.js`.
 
 
 # Developing CozJs
@@ -22,8 +22,8 @@ Also, [CozJs npm](https://www.npmjs.com/package/coze).
 
 (See [join.js](join.js) for more instructions.)
 ```
-esbuild join.js --bundle --format=esm --minify --outfile=coze.min.js
-cp coze.min.js verifier/coze.min.js
+esbuild join.js --bundle --format=esm --minify --outfile=coz.min.js
+cp coz.min.js verifier/coz.min.js
 ```
 
 ## Simple Coz Verifier
@@ -31,7 +31,7 @@ The simple verifier is self-contained in `/verifier`.
 
 - [Cyphr.me   hosted Power  Coz Verifier](https://cyphr.me/coze)
 - [Cyphr.me   hosted Simple Coz Verifier](https://cyphr.me/coze_verifier_simple/coze.html)
-- [Github.com hosted Simple Coz Verifier](https://cyphrme.github.io/CozeJS/verifier/coz.html)
+- [Github.com hosted Simple Coz Verifier](https://cyphrme.github.io/CozJS/verifier/coz.html)
 
 To run the simple verifier locally, especially useful for local development, use
 the Go server.  
@@ -41,13 +41,13 @@ cd verifier
 go run server.go
 ```
 
-And then go to https://localhost:8082/coze.html in your browser. 
+And then go to https://localhost:8082/coz.html in your browser. 
 
 
 ## Testing
 CozJs uses <a href="https://github.com/Cyphrme/BrowserTestJS">BrowserTestJS</a>
 for running unit tests in the browser. The test can run as a [Github
-page.](https://cyphrme.github.io/CozeJS/verifier/browsertest/browsertest.html)
+page.](https://cyphrme.github.io/CozJS/verifier/browsertest/browsertest.html)
 
 For local development, use the Go server. 
 

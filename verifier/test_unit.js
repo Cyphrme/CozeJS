@@ -904,7 +904,7 @@ let TestGUIOptions = {
 	<a href="/"><img src="../coze_logo_zami_white_450x273.png" alt="Browser Test JS"></a>
 
 	<p><a class="account_keys text-center" href="https://github.com/cyphrme/coz"> Coz Github</a></p>
-	<p><a class="account_keys text-center" href="https://github.com/cyphrme/cozejs"> CozJs Github</a></p>
+	<p><a class="account_keys text-center" href="https://github.com/cyphrme/cozjs"> CozJs Github</a></p>
 	<p><a href="https://cyphr.me/coz">Cyphr.me Coz Verifier</a></p>
 	<div class="level-item has-text-centered text-muted footer_logo mt-5">
 
