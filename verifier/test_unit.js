@@ -203,7 +203,7 @@ async function test_Sign() {
 		},
 			cozKey
 		);
-		if (true !== await Coz.Verify(coz, cozKey)) {
+		if (true !== await Coz.Verify(JSON.stringify(coz), cozKey)) {
 			return false
 		}
 	}
@@ -268,12 +268,12 @@ async function test_ValidateTimestamp() {
 };
 
 async function test_Verify() {
-	let v = await Coz.Verify(GoldenCoz, GoldenCozKey)
+	let v = await Coz.Verify(JSON.stringify(GoldenCoz), GoldenCozKey)
 	if (v !== true) {
 		console.error(`Coz test: Failed on Verify: Coz: ${GoldenCoz}, Key: ${GoldenCozKey}`)
 		return false
 	}
-	v = await Coz.Verify(GoldenCozBad, GoldenCozKey)
+	v = await Coz.Verify(JSON.stringify(GoldenCozBad), GoldenCozKey)
 	if (v !== false) {
 		return false
 	}
@@ -309,7 +309,7 @@ async function test_VerifyArray() {
 		cozKey
 	),
 	];
-	let v = await Coz.VerifyCozArray(cozies, cozKey);
+	let v = await Coz.VerifyCozArray(cozies.map((c) => JSON.stringify(c)), cozKey);
 	if (v.FailedCount !== 0 || v.FailedCozies.length > 0 || !v.VerifiedAll || v.VerifiedCount !== 3) {
 		return false;
 	}
@@ -541,7 +541,7 @@ async function test_Valid() {
 // the coz that is generated.
 async function test_Revoke() {
 	let coz = await Coz.Revoke(GoldenCozKey, "Test revoke.");
-	if (!(await Coz.Verify(coz, GoldenCozKey)) || !Coz.IsRevoked(GoldenCozKey)) {
+	if (!(await Coz.Verify(JSON.stringify(coz), GoldenCozKey)) || !Coz.IsRevoked(GoldenCozKey)) {
 		return false;
 	}
 	return true;
@@ -555,7 +555,7 @@ async function test_RVKMaxSize() {
 
 	// 1. Normal revoke with short message — should succeed.
 	let coz = await Coz.Revoke(key, "Short revoke.");
-	if (!(await Coz.Verify(coz, key))) {
+	if (!(await Coz.Verify(JSON.stringify(coz), key))) {
 		console.error("RVKMaxSize: Normal revoke failed verification.");
 		return false;
 	}
@@ -587,7 +587,7 @@ async function test_RVKMaxSize() {
 		"sig": "AAAA" // Invalid sig, but RVK_MAX_SIZE check is before sig verify.
 	};
 	try {
-		await Coz.Verify(fakeCoz, key3);
+		await Coz.Verify(JSON.stringify(fakeCoz), key3);
 		console.error("RVKMaxSize: Verify() accepted oversized revoke payload.");
 		return false;
 	} catch (e) {
@@ -780,13 +780,13 @@ async function test_LowS() {
 	for (let c of highSCozies) {
 		let coz = JSON.parse(c);
 
-		let v = await Coz.Verify(coz, GoldenCozKey);
+		let v = await Coz.Verify(c, GoldenCozKey);
 		if (v) {
 			return ("High-S Should not be valid. ");
 		}
 
 		coz.sig = await Coz.SigToLowS("ES256", coz.sig);
-		v = await Coz.Verify(coz, GoldenCozKey);
+		v = await Coz.Verify(JSON.stringify(coz), GoldenCozKey);
 		if (!v) {
 			return ("High-S to low-S should be valid. ");
 		}
@@ -832,7 +832,7 @@ async function test_B64Canonical() {
 	}
 	failed = false
 	try {
-		failed = await Coz.Verify(nonCanonicalCozSig, GoldenCozKey)
+		failed = await Coz.Verify(JSON.stringify(nonCanonicalCozSig), GoldenCozKey)
 	} catch (e) {
 		failed = true
 	}
@@ -852,7 +852,7 @@ async function test_B64Canonical() {
 	}
 	failed = false
 	try {
-		failed = await Coz.Verify(nonCanonicalCozTmb, GoldenCozKey)
+		failed = await Coz.Verify(JSON.stringify(nonCanonicalCozTmb), GoldenCozKey)
 	} catch (e) {
 		failed = true
 	}

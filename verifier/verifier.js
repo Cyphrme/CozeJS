@@ -88,7 +88,7 @@ async function Verify() {
 
 	try {
 		var key = Coz.Parse(InputKey.value);
-		var verified = await Coz.Verify(coz, key);
+		var verified = await Coz.Verify(InputMsg.value, key); // Raw text: the signed bytes.
 
 		if (Coz.IsRevoked(key)) {
 			RvkMsg.innerText = "⚠️ Key is revoked since " + new Date(key.rvk * 1000).toLocaleString()

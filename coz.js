@@ -4,6 +4,7 @@ import * as Can from './canon.js'; // import as "Can" since func "Canon" will co
 import * as Enum from './alg.js';
 import * as CZK from './key.js';
 import * as CTK from './cryptokey.js';
+import { RawMembers, Compact } from './json.js';
 
 export {
 	Sign,
@@ -50,8 +51,8 @@ the given private Coz key. Returns the same, but updated, coz.  The optional
 canon is used to canonicalize pay before signing.  If needing a coz without
 alg, tmb, or now, use SignCozRaw.
 
-Sign, SignCozRaw, and Verify assumes that object has no duplicate
-fields since this is disallowed in Javascript.
+Sign and SignCozRaw assume that object has no duplicate fields since this is
+disallowed in Javascript. Verify takes the raw coz string instead.
 @param   {Coz}       coz        Object coz.
 @param   {Key}       cozKey     A private coz key.
 @param   {Can}       [canon]    Array for canonical keys.
@@ -125,16 +126,54 @@ async function SignCozRaw(coz, cozKey, canon) {
 
 
 /**
-Verify returns a whether or not the Coz is valid. coz.sig must be set.
-If set, pay.alg and pay.tmb must match with cozKey.
-@param  {Coz}      coz          Coz with signed pay. e.g. `{"pay":..., "sig":...}`
-@param  {Key}      [cozKey]     Public Coz key for verification.
-@param  {Sig}      [sig]        Signature.
+Verify returns whether or not the raw coz JSON string is valid. Like Go's
+VerifyCoz, the signature is checked over the exact bytes of `pay` as written in
+coz, with insignificant whitespace removed.  The digest is never taken from a
+parsed and re-serialized object, which would hide duplicate names and change
+number and key forms.  coz must be strictly valid JSON (see Parse), no
+duplicate names at any depth and no invalid UTF-8, and pay must be an object.
+If set, pay.alg and pay.tmb must match with cozKey.  Missing sig returns false.
+@param  {string}   coz          Raw coz JSON. e.g. `{"pay":{...},"sig":"..."}`
+@param  {Key}      cozKey       Public Coz key for verification.
 @return {boolean}
-@throws {error}
+@throws {error}                 On a non string coz, invalid JSON, or invalid fields.
  */
 async function Verify(coz, cozKey) {
-	if (!isEmpty(coz.pay.alg) && coz.pay.alg !== cozKey.alg) {
+	if (typeof coz !== "string") {
+		throw new TypeError("Verify: coz must be a raw JSON string, not an object.");
+	}
+	const members = RawMembers(coz);
+	const rawPay = members.get("pay");
+	if (rawPay === undefined) {
+		throw new Error("Verify: coz is missing pay.");
+	}
+	if (rawPay[0] !== "{") {
+		throw new Error("Verify: coz.pay must be an object.");
+	}
+	const pay = JSON.parse(rawPay);
+	// Go's Pay type only accepts strings for these, or null.
+	for (const f of ["alg", "tmb"]) {
+		if (pay[f] !== undefined && pay[f] !== null && typeof pay[f] !== "string") {
+			throw new Error(`Verify: coz.pay.${f} must be a string.`);
+		}
+	}
+	// Spec: "rvk and now must be a positive integer less than 2^53 – 1".
+	// Checked on the raw token since 1.0 and 1e2 are not integers in Go.
+	const payMembers = RawMembers(rawPay);
+	for (const f of ["now", "rvk"]) {
+		if (payMembers.has(f)) {
+			validateRawTimestamp(f, payMembers.get(f));
+		}
+	}
+	// Enforce revoke message max size to prevent DoS. Go counts the raw pay bytes.
+	if (pay.rvk > 0 && RVK_MAX_SIZE > 0) {
+		const paySize = new TextEncoder().encode(rawPay).length;
+		if (paySize > RVK_MAX_SIZE) {
+			throw new Error(`Verify: revoke message size ${paySize} exceeds RVK_MAX_SIZE ${RVK_MAX_SIZE}`);
+		}
+	}
+
+	if (!isEmpty(pay.alg) && pay.alg !== cozKey.alg) {
 		throw new Error("Verify: Coz key alg mismatch with coz.pay.alg.");
 	}
 	// Recompute tmb from pub so a key can't claim another key's tmb.
@@ -142,24 +181,33 @@ async function Verify(coz, cozKey) {
 	if (!isEmpty(cozKey.tmb) && cozKey.tmb !== tmb) {
 		throw new Error("Verify: Coz key tmb does not match its pub.");
 	}
-	if (!isEmpty(coz.pay.tmb) && coz.pay.tmb !== tmb) {
+	if (!isEmpty(pay.tmb) && pay.tmb !== tmb) {
 		throw new Error("Verify: Coz key tmb mismatch with coz.pay.tmb.");
 	}
-	// Spec: "rvk and now must be a positive integer less than 2^53 – 1".
-	if ('now' in coz.pay) {
-		validateTimestamp(coz.pay.now);
-	}
-	if ('rvk' in coz.pay) {
-		validateTimestamp(coz.pay.rvk);
-	}
-	// Enforce revoke message max size to prevent DoS.
-	if (!isEmpty(coz.pay.rvk) && coz.pay.rvk > 0 && RVK_MAX_SIZE > 0) {
-		let paySize = JSON.stringify(coz.pay).length;
-		if (paySize > RVK_MAX_SIZE) {
-			throw new Error(`Verify: revoke message size ${paySize} exceeds RVK_MAX_SIZE ${RVK_MAX_SIZE}`);
+
+	let sig = "";
+	if (members.has("sig")) {
+		sig = JSON.parse(members.get("sig"));
+		if (typeof sig !== "string") {
+			throw new Error("Verify: coz.sig must be a string.");
 		}
 	}
-	return VerifyPay(JSON.stringify(coz.pay), cozKey, coz.sig);
+	return VerifyPay(Compact(rawPay), cozKey, sig);
+}
+
+
+/**
+validateRawTimestamp validates the raw JSON token of a pay timestamp. Go only
+accepts a plain integer token, so 1.0, 1e2, -0, null, and strings are errors.
+@param   {string}  name  Field name, "now" or "rvk".
+@param   {string}  raw   Raw JSON token.
+@throws  {Error}         If raw is not an integer in the valid range.
+ */
+function validateRawTimestamp(name, raw) {
+	if (!/^(0|[1-9][0-9]*)$/.test(raw)) {
+		throw new Error(`validateTimestamp: ${name} value ${raw} is invalid. Must be an integer between 0 and ${MaxSafeTimestamp} inclusive`);
+	}
+	validateTimestamp(Number(raw)); // Digits above 2^53 - 1 round to above the max.
 }
 
 

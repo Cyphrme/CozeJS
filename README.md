@@ -79,10 +79,11 @@ Then go to `https://localhost:8082`.
 	terrifyingly permit duplicate fields with last-value-wins.  
 	This is the wrong design decision for a plethora of reasons and the correct
 	behavior is error-on-duplicate, but there's nothing we can do about that on
-	our side without implementing our own primitives.  `Verify` and the other
-	functions take already parsed objects, which have inherited the
-	last-value-wins behaviour from Javascript, thus incoming strings must be
-	parsed with `Parse` first.  Unknown members are allowed.  See notes on
+	our side without implementing our own primitives.  `Verify` therefore takes the
+	raw coz JSON string, not a parsed object, and like Go checks the exact signed
+	bytes of `pay` (whitespace removed): duplicates, invalid UTF-8 and number or
+	key spellings are never hidden by a parse and re-serialize.  Use `Parse` for
+	any other incoming string.  Unknown members are allowed.  See notes on
 	`test_Duplicate`.
 	
 	See also https://github.com/json5/json5-spec/issues/38#issuecomment-1224158640
