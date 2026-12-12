@@ -6,8 +6,8 @@
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { ed25519, ed25519ph } from '@noble/curves/ed25519.js';
 import { ed448, ed448ph } from '@noble/curves/ed448.js';
-import { sha512 } from '@noble/hashes/sha2.js';
-import { shake256 } from '@noble/hashes/sha3.js';
+import { sha224, sha512 } from '@noble/hashes/sha2.js';
+import { sha3_224, sha3_256, sha3_384, sha3_512, shake128, shake256 } from '@noble/hashes/sha3.js';
 
 export {
 	NobleSigs,
@@ -267,10 +267,17 @@ const NobleSigs = {
 };
 
 /**
-NobleHashes holds the noble implementations of Coz hashes SubtleCrypto lacks.
-SHAKE256 is 64 bytes, as Go Coz uses for Ed448.
+NobleHashes holds the noble implementations of the Coz hashes SubtleCrypto
+lacks, which are all of Go Coz's other hashes.  SHAKE128 is 32 bytes and
+SHAKE256 is 64 bytes, the static sizes Go Coz uses.
 @type {Object<string, function(Uint8Array): Uint8Array>}
 */
 const NobleHashes = {
+	"SHA-224": sha224,
+	"SHA3-224": sha3_224,
+	"SHA3-256": sha3_256,
+	"SHA3-384": sha3_384,
+	"SHA3-512": sha3_512,
+	"SHAKE128": (b) => shake128(b, { dkLen: 32 }),
 	"SHAKE256": (b) => shake256(b, { dkLen: 64 }),
 };
