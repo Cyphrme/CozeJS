@@ -854,7 +854,8 @@ async function test_B64Canonical() {
 	try {
 		failed = await Coz.Verify(JSON.stringify(nonCanonicalCozTmb), GoldenCozKey)
 	} catch (e) {
-		failed = true
+		// Must fail the canonical base64 check, not the tmb mismatch check.
+		failed = e.message == "Non-canonical base64 string"
 	}
 	if (failed != true) {
 		return false
