@@ -25,7 +25,8 @@
 }
 
 
-// Mismatch — Bad prv (last byte VA→VE), signature will not verify.
+// Mismatch — Corrupted signature (last byte A→Q), so it will not verify.  The key
+// also has a bad prv (last byte VA→VE), which Verify ignores since it uses pub.
 {
   "pay": {
     "msg": "Coz is a cryptographic JSON messaging specification.",
