@@ -4,6 +4,7 @@ import * as Can from './canon.js'; // import as "Can".
 import * as Enum from './alg.js';
 import {
 	isEmpty,
+	B64ToUint8Array,
 } from './coz.js';
 
 export {
@@ -68,6 +69,9 @@ Thumbprint calculates a thumbprint from the given Coz key.
 async function Thumbprint(cozKey) {
 	if (isEmpty(cozKey.pub)) {
 		throw new Error("Thumbprint: Coz key pub must be set.");
+	}
+	if (!pubOnCurve(cozKey)) {
+		throw new Error("Thumbprint: Coz key pub is not a point on the curve.");
 	}
 	return Can.CanonicalHash64(cozKey, Enum.HashAlg(cozKey.alg), KeyCanon);
 }
@@ -151,6 +155,11 @@ async function Correct(ck) {
 		console.error("Correct: Incorrect pub size: ", ck.pub.length);
 		return false;
 	}
+	// ECDSA pub must be a valid point.
+	if (!isPubEmpty && !pubOnCurve(ck)) {
+		console.error("Correct: pub is not a point on the curve.");
+		return false;
+	}
 
 	// We currently do not support recalculating `pub`, as subtle does not provide
 	// the necessary API for computing the points from the private component.
@@ -189,6 +198,69 @@ async function Correct(ck) {
 	return true;
 };
 
+
+// curveParams are the NIST curve field primes p and constants b for
+// y² = x³ - 3x + b, from FIPS 186-4 D.1.2.
+const curveParams = {
+	ES224: {
+		p: 0xffffffffffffffffffffffffffffffff000000000000000000000001n,
+		b: 0xb4050a850c04b3abf54132565044b0b7d7bfd8ba270b39432355ffb4n,
+	},
+	ES256: {
+		p: 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn,
+		b: 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn,
+	},
+	ES384: {
+		p: 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff0000000000000000ffffffffn,
+		b: 0xb3312fa7e23ee7e4988e056be3f82d19181d9c6efe8141120314088f5013875ac656398d8a2ed19d2a85c8edd3ec2aefn,
+	},
+	ES512: {
+		p: (1n << 521n) - 1n,
+		b: 0x0051953eb9618e1c9a1f929a21a0b68540eea2da725b99b315f3b8b489918ef109e156193951ec7e937b1652c0bd3bb1bf073573df883d2c34f1ef451fd46b503f00n,
+	},
+};
+
+/**
+pubOnCurve reports whether an ECDSA key's pub is a point on its curve, and
+is true for non-ECDSA algs.  Without it, invalid pubs get a tmb (Go Coz #50,
+#81).
+@param   {Key}      cozKey
+@returns {boolean}
+ */
+function pubOnCurve(cozKey) {
+	let c = curveParams[cozKey.alg];
+	if (c === undefined) {
+		return true;
+	}
+	let b;
+	try {
+		b = B64ToUint8Array(cozKey.pub);
+	} catch (e) {
+		return false;
+	}
+	if (b.length !== Enum.PubSize(cozKey.alg)) {
+		return false;
+	}
+	let x = bytesToBigInt(b.subarray(0, b.length / 2));
+	let y = bytesToBigInt(b.subarray(b.length / 2));
+	if (x >= c.p || y >= c.p) {
+		return false;
+	}
+	return (y * y - (x * x * x - 3n * x + c.b)) % c.p === 0n;
+}
+
+/**
+bytesToBigInt returns big-endian bytes b as a BigInt.
+@param   {Uint8Array}  b
+@returns {BigInt}
+ */
+function bytesToBigInt(b) {
+	let n = 0n;
+	for (let v of b) {
+		n = (n << 8n) | BigInt(v);
+	}
+	return n;
+}
 
 // TODO Support RecalcX if crypto.subtle provides necessary API for computing
 // https://stackoverflow.com/questions/72151096/how-to-derive-public-key-from-private-key-using-webcryptoapi/72153942#72153942
