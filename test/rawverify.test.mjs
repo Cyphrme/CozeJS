@@ -41,7 +41,7 @@ test('Verify rejects duplicates and invalid UTF-8', async () => {
 test('Verify rejects a missing or non object pay and returns false for a missing sig', async () => {
 	await assert.rejects(Coz.Verify(`{"sig":"${sig}"}`, pub), /missing pay/);
 	await assert.rejects(Coz.Verify(coz('"x"'), pub), /must be an object/);
-	await assert.rejects(Coz.Verify(coz('null'), pub), /must be an object/);
+	assert.equal(await Coz.Verify(coz('null'), pub), false, 'Go treats null pay as an empty pay');
 	assert.equal(await Coz.Verify(`{"pay":${pay}}`, pub), false);
 });
 

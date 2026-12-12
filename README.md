@@ -79,7 +79,7 @@ Then go to `https://localhost:8082`.
 	terrifyingly permit duplicate fields with last-value-wins.  
 	This is the wrong design decision for a plethora of reasons and the correct
 	behavior is error-on-duplicate, but there's nothing we can do about that on
-	our side without implementing our own primitives.  `Verify` therefore takes the
+	our side without implementing our own primitives.  `Verify` and `Meta` therefore take the
 	raw coz JSON string, not a parsed object, and like Go checks the exact signed
 	bytes of `pay` (whitespace removed): duplicates, invalid UTF-8 and number or
 	key spellings are never hidden by a parse and re-serialize.  Use `Parse` for

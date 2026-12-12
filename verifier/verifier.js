@@ -96,7 +96,7 @@ async function Verify() {
 
 		if (verified) {
 			OutMsg.innerText = "✅ Verified";
-			Meta(coz, key);
+			Meta(InputMsg.value, key);
 			return;
 		}
 	} catch (e) { }
@@ -105,7 +105,7 @@ async function Verify() {
 	let AlgFromSelectKey = {
 		alg: AlgSelect.value
 	};
-	Meta(coz, AlgFromSelectKey);
+	Meta(InputMsg.value, AlgFromSelectKey);
 }
 
 async function Sign() {
@@ -172,7 +172,7 @@ async function Sign() {
 	OutMsg.textContent = JSON.stringify(newCoz, null, "  ");
 
 
-	Meta(newCoz, cozKey);
+	Meta(JSON.stringify(newCoz), cozKey);
 }
 
 

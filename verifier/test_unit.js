@@ -344,14 +344,14 @@ async function test_Param() {
 // This test should closely resemble the Go implementation test
 // `ExampleCoz_MetaWithAlg`
 async function test_Meta() {
-	let meta = JSON.stringify(await Coz.Meta(GoldenCoz))
+	let meta = JSON.stringify(await Coz.Meta(JSON.stringify(GoldenCoz)))
 	let goldenMeta = `{"alg":"ES256","now":1623132000,"tmb":"U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg","typ":"cyphr.me/msg/create","can":["msg","alg","now","tmb","typ"],"cad":"XzrXMGnY0QFwAKkr43Hh-Ku3yUS8NVE0BdzSlMLSuTU","sig":"6PGc7F7QKZW7Det4HDHOv7OUZPm8CWdG9GcxYIfu27NsOI-d3MYPf7nl8T-0NZlQJF6CYZiPDwfpXCo_WvTuoA","czd":"pLJPWGeMfXSYEyKh2NfbupI1nzxiSyLczzHYYc2fjuI"}`
 	if (meta != goldenMeta) {
 		throw new Error("meta and goldenMeta not equal")
 	}
 
 	// No coz.pay.alg but parameter alg given.
-	meta = JSON.stringify(await Coz.Meta(JSON.parse(`{
+	meta = JSON.stringify(await Coz.Meta(`{
     "pay": {
         "msg": "Coz is a cryptographic JSON messaging specification.",
         "now": 1623132000,
@@ -359,7 +359,7 @@ async function test_Meta() {
         "typ": "cyphr.me/msg/create"
     },
     "sig": "37R-VP0BaR31_vjtOgdZP7lpanTMdQy07xz83o_I7mFMMt2BdoZwdXOAn0dxtKpPrhPPNxBTe-O12ifeiCnONQ"
-}`), "ES256"))
+}`, "ES256"))
 	goldenMeta = `{"alg":"ES256","now":1623132000,"tmb":"U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg","typ":"cyphr.me/msg/create","can":["msg","now","tmb","typ"],"cad":"BZxsmjnmvPrvEQHZ6Ux0IR1QPFRhpjSmkpAjKvUMtfc","sig":"37R-VP0BaR31_vjtOgdZP7lpanTMdQy07xz83o_I7mFMMt2BdoZwdXOAn0dxtKpPrhPPNxBTe-O12ifeiCnONQ","czd":"NShGQ0KdJ4Bnx6TlXyKCaYG-4Q_Pxf3IK61_lLG0VxE"}`
 	if (meta != goldenMeta) {
 		throw new Error("meta and goldenMeta not equal")
@@ -367,14 +367,14 @@ async function test_Meta() {
 
 	// No coz.pay.alg but parameter alg given. No coz.sig so coz.sig must not be
 	// populated and coz.czd not calculated. 
-	meta = JSON.stringify(await Coz.Meta(JSON.parse(`{
+	meta = JSON.stringify(await Coz.Meta(`{
     "pay": {
         "msg": "Coz is a cryptographic JSON messaging specification.",
         "now": 1623132000,
         "tmb": "U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg",
         "typ": "cyphr.me/msg/create"
     }
-}`), "ES256"))
+}`, "ES256"))
 	goldenMeta = `{"alg":"ES256","now":1623132000,"tmb":"U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg","typ":"cyphr.me/msg/create","can":["msg","now","tmb","typ"],"cad":"BZxsmjnmvPrvEQHZ6Ux0IR1QPFRhpjSmkpAjKvUMtfc"}`
 	if (meta != goldenMeta) {
 		throw new Error("meta and goldenMeta not equal")
@@ -383,7 +383,7 @@ async function test_Meta() {
 	// Meta with mismatched alg must fail
 	let errored = false
 	try {
-		meta = JSON.stringify(await Coz.Meta(GoldenCoz, "ES512"))
+		meta = JSON.stringify(await Coz.Meta(JSON.stringify(GoldenCoz), "ES512"))
 	} catch (e) {
 		errored = true
 	}
@@ -394,7 +394,7 @@ async function test_Meta() {
 	// Meta with no alg must fail.  
 	errored = false
 	try {
-		meta = await Coz.Meta(JSON.parse(`{
+		meta = await Coz.Meta(`{
 	"pay": {
 			"msg": "Coz is a cryptographic JSON messaging specification.",
 			"now": 1623132000,
@@ -402,7 +402,7 @@ async function test_Meta() {
 			"typ": "cyphr.me/msg/create"
 	},
 	"sig": "37R-VP0BaR31_vjtOgdZP7lpanTMdQy07xz83o_I7mFMMt2BdoZwdXOAn0dxtKpPrhPPNxBTe-O12ifeiCnONQ"
-}`))
+}`)
 	} catch (e) {
 		errored = true
 	}

@@ -32,7 +32,7 @@ function skipReason(v) {
 for (const v of vectors) {
 	test(`digests ${v.name}`, { skip: skipReason(v) }, async () => {
 		assert.equal(await Coz.Thumbprint(v.key), v.tmb, 'tmb');
-		const meta = await Coz.Meta(v.coz, v.alg);
+		const meta = await Coz.Meta(JSON.stringify(v.coz), v.alg);
 		assert.deepEqual(meta.can, v.can, 'can');
 		assert.equal(meta.cad, v.cad, 'cad');
 		assert.equal(meta.czd, v.czd, 'czd');

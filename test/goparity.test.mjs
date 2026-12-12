@@ -1,0 +1,71 @@
+// Tests Go parity for null pay, raw Meta, and the coz members key, can, cad, and czd.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as Coz from '../join.js';
+
+globalThis.window ??= globalThis; // cryptokey.js uses window.crypto.
+
+// GoldenKey and GoldenCoz from Go Coz.
+const key = {
+	alg: 'ES256',
+	pub: '2nTOaFVm2QLxmUO_SjgyscVHBtvHEfo2rq65MvgNRjORojq39Haq9rXNxvXxwba_Xj0F5vZibJR3isBdOWbo5g',
+	tmb: 'U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg',
+};
+const pay = '{"msg":"Coz is a cryptographic JSON messaging specification.","alg":"ES256","now":1623132000,"tmb":"U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg","typ":"cyphr.me/msg/create"}';
+const sig = '6PGc7F7QKZW7Det4HDHOv7OUZPm8CWdG9GcxYIfu27NsOI-d3MYPf7nl8T-0NZlQJF6CYZiPDwfpXCo_WvTuoA';
+const golden = `{"pay":${pay},"sig":"${sig}"}`;
+
+// withMember returns the golden coz with member text added.
+const withMember = (m) => `{"pay":${pay},${m},"sig":"${sig}"}`;
+
+test('null pay is an empty pay for Verify, as in Go', async () => {
+	assert.equal(await Coz.Verify(`{"pay":null,"sig":"${sig}"}`, key), false);
+	// Signed over the bytes "null".
+	const k = await Coz.NewKey('ES256');
+	const s = await Coz.SignPayRaw('null', k);
+	assert.equal(await Coz.Verify(`{"pay":null,"sig":"${s}"}`, k), true);
+});
+
+test('Meta rejects an object and rejects null pay after cad, as Go does', async () => {
+	await assert.rejects(Coz.Meta(JSON.parse(golden)), TypeError);
+	await assert.rejects(Coz.Meta(`{"pay":null,"sig":"${sig}"}`, 'ES256'), /not an object/);
+});
+
+test('Meta takes the cad of the compact raw pay, matching Verify', async () => {
+	const k = await Coz.NewKey('ES256');
+	const p = '{ "b": 2, "a": 1.0, "alg": "ES256" }';
+	const s = await Coz.SignPayRaw('{"b":2,"a":1.0,"alg":"ES256"}', k);
+	const c = `{"pay":${p},"sig":"${s}"}`;
+	assert.equal(await Coz.Verify(c, k), true);
+	const meta = await Coz.Meta(c);
+	assert.equal(meta.cad, await Coz.ArrayBufferTo64ut(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('{"b":2,"a":1.0,"alg":"ES256"}'))));
+	assert.deepEqual(meta.can, ['b', 'a', 'alg']);
+});
+
+test('Meta of GoldenCoz matches Go', async () => {
+	const meta = await Coz.Meta(golden);
+	assert.equal(meta.cad, 'XzrXMGnY0QFwAKkr43Hh-Ku3yUS8NVE0BdzSlMLSuTU');
+	assert.equal(meta.czd, 'pLJPWGeMfXSYEyKh2NfbupI1nzxiSyLczzHYYc2fjuI');
+});
+
+test('Verify and Meta check member types like Go Coz.UnmarshalJSON', async () => {
+	for (const f of [Coz.Verify.bind(null), (c) => Coz.Meta(c)]) {
+		// Wrong types or bad b64ut are errors.
+		await assert.rejects(f(withMember('"cad":5'), key));
+		await assert.rejects(f(withMember('"cad":"A+B"'), key));
+		await assert.rejects(f(withMember('"czd":"bogus"'), key));
+		await assert.rejects(f(withMember('"can":"x"'), key));
+		await assert.rejects(f(withMember('"can":[1]'), key));
+		await assert.rejects(f(withMember('"key":5'), key));
+		await assert.rejects(f(withMember('"key":{"alg":"ES256"}'), key), /not correct/);
+		await assert.rejects(f(withMember(`"key":{"alg":"ES256","pub":"${key.pub}","tmb":"AA"}`), key), /not correct/);
+		// Valid members, even a wrong cad or can, are ignored as in Go.
+		const ok = [withMember('"cad":"AA"'), withMember('"can":["zzz"]'), withMember('"can":[null]'), withMember('"key":null'),
+			withMember(`"key":${JSON.stringify(key)}`), withMember('"CAD":5')];
+		for (const c of ok) {
+			await f(c, key);
+		}
+	}
+	assert.equal(await Coz.Verify(withMember('"cad":"AA"'), key), true);
+});
