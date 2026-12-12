@@ -79,6 +79,7 @@ async function Sign(coz, cozKey, canon) {
 
 /**
 SignPayRaw signs message with private Coz key and returns b64ut sig.
+The signed message is cad, the digest of pay, so ECDSA signs H(cad) as in Coz 1.0.
 @param   {Pay}       pay      ay. e.g. `{"alg"...}` May also be any message.  
 @param   {Key}       cozKey
 @returns {Sig}
@@ -87,7 +88,7 @@ SignPayRaw signs message with private Coz key and returns b64ut sig.
 async function SignPayRaw(pay, cozKey) {
 	return CTK.CryptoKey.SignBufferB64(
 		await CTK.CryptoKey.FromCozKey(cozKey),
-		await SToArrayBuffer(pay)
+		await cadBuffer(pay, cozKey.alg)
 	);
 }
 
@@ -158,6 +159,7 @@ async function Verify(coz, cozKey) {
 VerifyPay verifies a `pay` with `sig` and returns whether or not the message is
 verified. Verify does no Coz checks.  If checks are needed, use
 Verify(); 
+The signed message is cad, the digest of pay, as in Coz 1.0.
 @param  {Pay}       pay        pay. e.g. `{"alg"...}`  May also be any message.  
 @param  {Key}       cozKey     Coz key for validation.
 @param  {Sig}       sig        Signature.
@@ -165,13 +167,23 @@ Verify();
 @throws {error}
  */
 async function VerifyPay(pay, cozKey, sig) {
-	return CTK.CryptoKey.VerifyMsg(
+	return CTK.CryptoKey.VerifyArrayBuffer(
 		cozKey.alg,
 		await CTK.CryptoKey.FromCozKey(cozKey, true),
-		pay,
-		sig,
+		await cadBuffer(pay, cozKey.alg),
+		await B64uToArrayBuffer(sig),
 	);
 };
+
+/**
+cadBuffer returns cad, the digest of pay with alg's hash, as an ArrayBuffer.
+@param  {Pay}          pay   pay. e.g. `{"alg"...}`  May also be any message.
+@param  {Alg}          alg
+@return {ArrayBuffer}
+ */
+async function cadBuffer(pay, alg) {
+	return crypto.subtle.digest(Enum.HashAlg(alg), await SToArrayBuffer(pay));
+}
 
 
 

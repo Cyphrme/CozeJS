@@ -167,7 +167,7 @@ let GoldenCoz = {
 		"tmb": "U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg",
 		"typ": "cyphr.me/msg/create"
 	},
-	"sig": "OJ4_timgp-wxpLF3hllrbe55wdjhzGOLgRYsGO1BmIMYbo4VKAdgZHnYyIU907ZTJkVr8B81A2K8U4nQA6ONEg"
+	"sig": "6PGc7F7QKZW7Det4HDHOv7OUZPm8CWdG9GcxYIfu27NsOI-d3MYPf7nl8T-0NZlQJF6CYZiPDwfpXCo_WvTuoA"
 }
 
 let GoldenCozBad = {
@@ -178,7 +178,7 @@ let GoldenCozBad = {
 		"tmb": "U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg",
 		"typ": "cyphr.me/msg/create"
 	},
-	"sig": "OJ4_timgp-wxpLF3hllrbe55wdjhzGOLgRYsGO1BmIMYbo4VKAdgZHnYyIU907ZTJkVr8B81A2K8U4nQA6ONEw" // bad signature, last byte is off by one bit.
+	"sig": "6PGc7F7QKZW7Det4HDHOv7OUZPm8CWdG9GcxYIfu27NsOI-d3MYPf7nl8T-0NZlQJF6CYZiPDwfpXCo_WvTuoQ" // bad signature, last byte is off by one bit.
 }
 
 let Algs = ["ES256", "ES384", "ES512"];
@@ -345,7 +345,7 @@ async function test_Param() {
 // `ExampleCoz_MetaWithAlg`
 async function test_Meta() {
 	let meta = JSON.stringify(await Coz.Meta(GoldenCoz))
-	let goldenMeta = `{"alg":"ES256","now":1623132000,"tmb":"U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg","typ":"cyphr.me/msg/create","can":["msg","alg","now","tmb","typ"],"cad":"XzrXMGnY0QFwAKkr43Hh-Ku3yUS8NVE0BdzSlMLSuTU","sig":"OJ4_timgp-wxpLF3hllrbe55wdjhzGOLgRYsGO1BmIMYbo4VKAdgZHnYyIU907ZTJkVr8B81A2K8U4nQA6ONEg","czd":"xrYMu87EXes58PnEACcDW1t0jF2ez4FCN-njTF0MHNo"}`
+	let goldenMeta = `{"alg":"ES256","now":1623132000,"tmb":"U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg","typ":"cyphr.me/msg/create","can":["msg","alg","now","tmb","typ"],"cad":"XzrXMGnY0QFwAKkr43Hh-Ku3yUS8NVE0BdzSlMLSuTU","sig":"6PGc7F7QKZW7Det4HDHOv7OUZPm8CWdG9GcxYIfu27NsOI-d3MYPf7nl8T-0NZlQJF6CYZiPDwfpXCo_WvTuoA","czd":"pLJPWGeMfXSYEyKh2NfbupI1nzxiSyLczzHYYc2fjuI"}`
 	if (meta != goldenMeta) {
 		throw new Error("meta and goldenMeta not equal")
 	}
@@ -773,8 +773,8 @@ async function test_LowS() {
 	// Make sure high-S cozies will not verify.
 	// These vectors use the new tmb from Go reference ExampleECDSAToLowSSig.
 	let highSCozies = [
-		'{"pay":{},"sig":"nN7tddth3aiSHaEh0WfhFzXFSSWuAfB7wdS_fUAc9kai2fBx9jXY8j-MWDZW-5Pm4AsX7ed5UQ9MAStNOMNa8g"}',
-		'{"pay":{"msg":"Coz is a cryptographic JSON messaging specification.","alg":"ES256","now":1623132000,"tmb":"U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg","typ":"cyphr.me/msg"},"sig":"fGNQ_xCWAlvSjuNZdh6Suam7_O7-LdoKmC8LAjPawRv7XciadwUmLXGom6StDQKpY5ue0gXuLz3xk-_jhaq_tg"}',
+		'{"pay":{},"sig":"M7KSc35COCVvY1NBE1_SHghyhjp-E3s0Q4Oy1VWteyqgNf9tIsApPtsUTAXOr5Hu4txTzzLh_zTCL6suQ-Y1Fw"}',
+		'{"pay":{"msg":"Coz is a cryptographic JSON messaging specification.","alg":"ES256","now":1623132000,"tmb":"U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg","typ":"cyphr.me/msg"},"sig":"ZJMjyp3jKXdzrGU_1J511t1VxUEWxZLh8K2nTh7HHqrtzXLIcGurQ9E5iomY9_qrCdpl2lcBlKYNmroFmcOKkQ"}',
 	]
 
 	for (let c of highSCozies) {
