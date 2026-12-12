@@ -153,6 +153,11 @@ async function Sign() {
 		};
 	}
 
+	// An unlabeled pay is wrapped like on Verify.
+	if (LabelPay(InputMsg.value, coz) !== InputMsg.value) {
+		coz = { pay: coz };
+	}
+
 	// Set the correct tmb if present in pay.  
 	if (('tmb' in coz)) {
 		coz.pay.tmb = cozKey.tmb
