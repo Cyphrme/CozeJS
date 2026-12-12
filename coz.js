@@ -137,7 +137,12 @@ async function Verify(coz, cozKey) {
 	if (!isEmpty(coz.pay.alg) && coz.pay.alg !== cozKey.alg) {
 		throw new Error("Verify: Coz key alg mismatch with coz.pay.alg.");
 	}
-	if (!isEmpty(coz.pay.tmb) && coz.pay.tmb !== cozKey.tmb) {
+	// Recompute tmb from pub so a key can't claim another key's tmb.
+	let tmb = await CZK.Thumbprint(cozKey);
+	if (!isEmpty(cozKey.tmb) && cozKey.tmb !== tmb) {
+		throw new Error("Verify: Coz key tmb does not match its pub.");
+	}
+	if (!isEmpty(coz.pay.tmb) && coz.pay.tmb !== tmb) {
 		throw new Error("Verify: Coz key tmb mismatch with coz.pay.tmb.");
 	}
 	// Spec: "rvk and now must be a positive integer less than 2^53 – 1".
