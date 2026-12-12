@@ -99,3 +99,11 @@ test('Meta allows a missing, null, or empty sig and returns cad without czd, lik
 		assert.ok(!('sig' in meta), c);
 	}
 });
+
+test('Meta uses Go wording when pay is missing or no alg is given', async () => {
+	await assert.rejects(Coz.Meta(`{"sig":"${sig}"}`), { message: 'Meta: missing pay' });
+	await assert.rejects(Coz.Meta('{}', 'ES256'), { message: 'Meta: missing pay' });
+	await assert.rejects(Coz.Verify(`{"sig":"${sig}"}`, key), /missing pay/);
+	await assert.rejects(Coz.Meta(`{"pay":{},"sig":"${sig}"}`), { message: 'Meta: pay.alg or alg parameter must be set' });
+	await assert.rejects(Coz.Meta(`{"pay":null,"sig":"${sig}"}`), { message: 'Meta: pay.alg or alg parameter must be set' });
+});

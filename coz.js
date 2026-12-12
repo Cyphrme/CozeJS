@@ -360,13 +360,17 @@ async function Meta(coz, alg) {
 	}
 	const members = await CheckMembers(coz);
 	const rawPay = members.get("pay");
+	// Use the same missing pay wording as Go.
+	if (rawPay === undefined) {
+		throw new Error("Meta: missing pay");
+	}
 	const pay = CheckPay(rawPay, "Meta");
 	let meta = {};
 
 	// Alg check section. Assumes later digest errors on bad alg.
 	if (isEmpty(alg)) {
 		if (isEmpty(pay.alg)) {
-			throw new Error("Meta: either coz.pay.alg or parameter alg must be set.")
+			throw new Error("Meta: pay.alg or alg parameter must be set")
 		}
 		meta.alg = pay.alg
 	} else {
