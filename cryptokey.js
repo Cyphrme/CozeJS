@@ -26,9 +26,8 @@ export {
 
 
 /**
-verifyKeys caches the imported public CryptoKey of a Coz key object.  An entry
-holds the alg and pub it was imported from and the CryptoKey as a promise, so
-concurrent verifies share one import.
+verifyKeys caches the imported public CryptoKey of a Coz key object, with the
+alg and pub it was imported from, since importing is costly.
 @type {WeakMap<Key, {alg: Alg, pub: B64, key: Promise<CryptoKey>}>}
  */
 const verifyKeys = new WeakMap();
@@ -77,9 +76,7 @@ var CryptoKey = {
 			throw new Error("CryptoKey.FromCozKey: unsupported CryptoKey algorithm: " + cozKey.alg);
 		}
 
-		// Reuse the public CryptoKey of a Coz key, since importing it costs more
-		// than a third of an ES256 verify.  An entry records the alg and pub it
-		// was imported from, so a key changed afterward is imported again.
+		// Reuse the cached public CryptoKey unless alg or pub changed.
 		const isPublic = isEmpty(cozKey.prv) || onlyPublic;
 		const cached = verifyKeys.get(cozKey);
 		if (isPublic && cached !== undefined && cached.alg === cozKey.alg && cached.pub === cozKey.pub) {
@@ -120,17 +117,8 @@ var CryptoKey = {
 		if (!isPublic) {
 			return await key;
 		}
-		const entry = { alg: cozKey.alg, pub: cozKey.pub, key: key };
-		verifyKeys.set(cozKey, entry);
-		try {
-			return await key;
-		} catch (e) {
-			// Don't keep a failed import.
-			if (verifyKeys.get(cozKey) === entry) {
-				verifyKeys.delete(cozKey);
-			}
-			throw e;
-		}
+		verifyKeys.set(cozKey, { alg: cozKey.alg, pub: cozKey.pub, key: key });
+		return await key;
 	},
 
 	/**
