@@ -75,6 +75,15 @@ function isJSON(text) {
 	}
 }
 
+// LabelPay returns the raw coz text for msg.  An object without `pay` is an
+// unlabeled pay, so it is wrapped as {"pay":...}; other input is unchanged.
+function LabelPay(msg, coz) {
+	if (coz !== null && typeof coz === 'object' && !Array.isArray(coz) && !('pay' in coz)) {
+		return '{"pay":' + msg + '}';
+	}
+	return msg;
+}
+
 async function Verify() {
 	Reset();
 	console.log(InputMsg.value, InputKey.value);
@@ -86,9 +95,11 @@ async function Verify() {
 		return;
 	}
 
+	const msg = LabelPay(InputMsg.value, coz);
+
 	try {
 		var key = Coz.Parse(InputKey.value);
-		var verified = await Coz.Verify(InputMsg.value, key); // Raw text: the signed bytes.
+		var verified = await Coz.Verify(msg, key); // Raw text: the signed bytes.
 
 		if (Coz.IsRevoked(key)) {
 			RvkMsg.innerText = "⚠️ Key is revoked since " + new Date(key.rvk * 1000).toLocaleString()
@@ -96,7 +107,7 @@ async function Verify() {
 
 		if (verified) {
 			OutMsg.innerText = "✅ Verified";
-			Meta(InputMsg.value, key);
+			Meta(msg, key);
 			return;
 		}
 	} catch (e) { }
@@ -105,7 +116,7 @@ async function Verify() {
 	let AlgFromSelectKey = {
 		alg: AlgSelect.value
 	};
-	Meta(InputMsg.value, AlgFromSelectKey);
+	Meta(msg, AlgFromSelectKey);
 }
 
 async function Sign() {
