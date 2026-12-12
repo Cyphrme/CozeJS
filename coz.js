@@ -228,7 +228,8 @@ function CheckPay(rawPay, name) {
 	if (typeof pay.tmb === "string") {
 		B64ToUint8Array(pay.tmb);
 	}
-	// Spec: "rvk and now must be a positive integer less than 2^53 – 1".
+	// Spec: "rvk and now must be non-negative integers less than or equal to
+	// 2^53 – 1".
 	// Checked on the raw token since 1.0 and 1e2 are not integers in Go.
 	const payMembers = RawMembers(rawPay);
 	for (const f of ["now", "rvk"]) {
