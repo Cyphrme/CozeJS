@@ -35,14 +35,15 @@ CozJS uses **esbuild** to bundle ESM modules into distributable files. No npm-ba
 - **Build core:** `esbuild join.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz.min.js`
 - **Build all (core + extensions):** `cd all && esbuild join_all.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_all.min.js`
 - **Build standard:** `cd standard && esbuild join_standard.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_standard.min.js`
-- **Build noble (optional):** `npm ci && cd noble && esbuild join_noble.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_noble.min.js`
-- **Full build:** `./BUILD.sh` (requires `$COZJS` env var set to the repo root, and `npm ci` for the noble bundle)
-- **Node tests:** `npm test`
+- **Build noble (optional), without npm:** clone `noble-curves` and `noble-hashes` at tag `2.5.0` (`git clone --depth 1 --branch 2.5.0 https://github.com/paulmillr/noble-curves`, same for `noble-hashes`), then `NOBLE_CURVES=... NOBLE_HASHES=... COZJS=$PWD ./BUILD.sh`.  Alternatively, `npm ci && cd noble && esbuild join_noble.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_noble.min.js`
+- **Full build:** `./BUILD.sh` (requires `$COZJS` env var set to the repo root; builds the noble bundle only if `NOBLE_CURVES`/`NOBLE_HASHES` are set or `node_modules/@noble` exists)
+- **Node tests:** `node --test test/*.test.mjs` (`npm test` runs the same)
+- **Using CozJS:** no npm needed; download the prebuilt `coz.min.js` or `noble/coz_noble.min.js`, or clone the repo.
 - **Run verifier locally:** `cd verifier && go run server.go` → `https://localhost:8082/coz.html`
 - **Run tests locally:** `cd verifier/browsertest && go run server.go` → `https://localhost:8082`
 
 > [!NOTE]
-> esbuild can be installed via `go install github.com/evanw/esbuild/cmd/esbuild@v0.15.8` or from [esbuild's installation docs](https://esbuild.github.io/getting-started/#build-from-source).
+> esbuild can be installed via `go install github.com/evanw/esbuild/cmd/esbuild@v0.27.0`, from its standalone binary, or from [esbuild's installation docs](https://esbuild.github.io/getting-started/#build-from-source).
 
 ---
 

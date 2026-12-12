@@ -2,23 +2,41 @@
 
 For Coz, please see the README in the [Main Coz Project.](https://github.com/Cyphrme/Coz)
 
-For your project use `coz.min.js`.  For the algorithms SubtleCrypto lacks
-(ES256k, Ed25519, Ed25519ph, Ed448, Ed448ph), use the optional
-`noble/coz_noble.min.js` instead.  See "Optional noble bundle" below.
+# Using CozJS
+CozJS needs no install step and no npm.  Download the prebuilt bundle and import
+it as an ES module:
+
+- `coz.min.js` for ES256, ES384, and ES512.  Get it from this repository, from
+	[GitHub raw](https://raw.githubusercontent.com/Cyphrme/CozJS/master/coz.min.js),
+	or from [GitHub Pages](https://cyphrme.github.io/CozJS/verifier/coz.min.js).
+- `noble/coz_noble.min.js`, a drop in replacement, additionally supports the
+	algorithms SubtleCrypto lacks (ES256k, Ed25519, Ed25519ph, Ed448, Ed448ph).
+	See "Optional noble bundle" below.
+
+Or clone the repository: `git clone https://github.com/Cyphrme/CozJS.git`.
+
+(npm is not required.  The package is also listed on
+[npm](https://www.npmjs.com/package/coze).)
+
+
 
 
 # Developing CozJS
 ## How to Build
+##### Get CozJS
+
+`git clone https://github.com/Cyphrme/CozJS.git`
+
 ##### Install esbuild
 
 If using Go, esbuild can be installed with the following.
 
 ```
-go install github.com/evanw/esbuild/cmd/esbuild@v0.15.8
+go install github.com/evanw/esbuild/cmd/esbuild@v0.27.0
 ```
 
-[Alternatively, see esbuild's installation instructions.][1]
-Also, [CozJS npm](https://www.npmjs.com/package/coze).  
+[Alternatively, download esbuild's standalone binary from its installation
+instructions][1].  esbuild can also be installed with npm, but npm is not needed.
 
 ##### Create the Coz distribution file. 
 
@@ -122,8 +140,23 @@ ES256k, Ed25519, Ed25519ph, Ed448, and Ed448ph using
 [@noble/hashes](https://github.com/paulmillr/noble-hashes).  The core and standard
 bundles stay SubtleCrypto only with no dependencies, and without the noble bundle
 these algorithms throw "unsupported alg".  The noble versions are pinned exactly
-in `package.json` (with integrity hashes in `package-lock.json`), so run `npm
-ci` before building it.
+at 2.5.0.
+
+To build it without npm, clone noble at the 2.5.0 tags and point `BUILD.sh` at
+the clones:
+```
+git clone --depth 1 --branch 2.5.0 https://github.com/paulmillr/noble-curves
+git clone --depth 1 --branch 2.5.0 https://github.com/paulmillr/noble-hashes
+NOBLE_CURVES=$PWD/noble-curves NOBLE_HASHES=$PWD/noble-hashes COZJS=$PWD ./BUILD.sh
+```
+esbuild bundles the TypeScript sources in noble's `src/` directories.  The
+resulting `coz_noble.min.js` behaves the same as the committed one, but its
+bytes differ slightly, because the npm packages hold JavaScript compiled by
+noble's TypeScript build while git holds the TypeScript sources.  Both tag
+commits are the commits npm published as 2.5.0.
+
+Alternatively, `npm ci` installs the same pinned versions under
+`node_modules`, and then `BUILD.sh` rebuilds the committed bundle exactly.
 
 Like Go Coz, each algorithm signs `cad` as the message and signs
 deterministically, so signatures match Go byte for byte:
