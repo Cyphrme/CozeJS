@@ -141,8 +141,11 @@ async function Verify(coz, cozKey) {
 		throw new Error("Verify: Coz key tmb mismatch with coz.pay.tmb.");
 	}
 	// Spec: "rvk and now must be a positive integer less than 2^53 – 1".
-	if (!isEmpty(coz.pay.now)) {
+	if ('now' in coz.pay) {
 		validateTimestamp(coz.pay.now);
+	}
+	if ('rvk' in coz.pay) {
+		validateTimestamp(coz.pay.rvk);
 	}
 	// Enforce revoke message max size to prevent DoS.
 	if (!isEmpty(coz.pay.rvk) && coz.pay.rvk > 0 && RVK_MAX_SIZE > 0) {
@@ -397,11 +400,13 @@ let RVK_MAX_SIZE = 2048;
 /**
 validateTimestamp checks whether a timestamp is within the allowed range
 [0, 2^53 - 1].  Throws if invalid.  Matches Go's Timestamp.Valid().
+t must be an integer of type number and not -0.
 @param   {number}  t  Timestamp value.
 @throws  {Error}      If t is outside the valid range.
  */
 function validateTimestamp(t) {
-	if (t < 0 || t > MaxSafeTimestamp) {
+	// JSON can carry null, strings, floats and -0, which Go's integer timestamp rejects.
+	if (typeof t !== "number" || !Number.isInteger(t) || Object.is(t, -0) || t < 0 || t > MaxSafeTimestamp) {
 		throw new Error(`validateTimestamp: value ${t} is invalid. Must be between 0 and ${MaxSafeTimestamp} inclusive`);
 	}
 }
