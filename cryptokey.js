@@ -26,9 +26,9 @@ export {
 
 
 /**
-verifyKeys caches the imported public CryptoKey of a Coz key object, with the
-alg and pub it was imported from, since importing is costly.
-@type {WeakMap<Key, {alg: Alg, pub: B64, key: Promise<CryptoKey>}>}
+verifyKeys caches the imported public CryptoKey and thumbprint of a Coz key object, with the
+alg and pub they came from, since importing and hashing cost.
+@type {WeakMap<Key, {alg: Alg, pub: B64, key?: Promise<CryptoKey>, tmb?: Promise<B64>}>}
  */
 const verifyKeys = new WeakMap();
 
@@ -79,7 +79,8 @@ var CryptoKey = {
 		// Reuse the cached public CryptoKey unless alg or pub changed.
 		const isPublic = isEmpty(cozKey.prv) || onlyPublic;
 		const cached = verifyKeys.get(cozKey);
-		if (isPublic && cached !== undefined && cached.alg === cozKey.alg && cached.pub === cozKey.pub) {
+		if (isPublic && cached !== undefined && cached.alg === cozKey.alg && cached.pub === cozKey.pub
+			&& cached.key !== undefined) { // An entry may hold only a thumbprint.
 			return await cached.key;
 		}
 
@@ -117,8 +118,35 @@ var CryptoKey = {
 		if (!isPublic) {
 			return await key;
 		}
-		verifyKeys.set(cozKey, { alg: cozKey.alg, pub: cozKey.pub, key: key });
+		const entry = verifyKeys.get(cozKey);
+		if (entry !== undefined && entry.alg === cozKey.alg && entry.pub === cozKey.pub) {
+			entry.key = key; // Keep a thumbprint already cached for this alg and pub.
+		} else {
+			verifyKeys.set(cozKey, { alg: cozKey.alg, pub: cozKey.pub, key: key });
+		}
 		return await key;
+	},
+
+	/**
+	Thumbprint returns the thumbprint of a Coz key, computed from its alg and
+	pub.  It caches the result in verifyKeys, so Verify does not recompute the
+	thumbprint on every call while the key object's alg and pub are unchanged.
+	@param   {Key}  cozKey  Coz key with `alg` and `pub` minimally populated.
+	@returns {B64}          Thumbprint
+	@throws  {error}
+	 */
+	Thumbprint: async function (cozKey) {
+		let entry = verifyKeys.get(cozKey);
+		if (entry === undefined || entry.alg !== cozKey.alg || entry.pub !== cozKey.pub) {
+			// alg or pub changed, or nothing cached: start a new entry.
+			entry = { alg: cozKey.alg, pub: cozKey.pub };
+			verifyKeys.set(cozKey, entry);
+		}
+		if (entry.tmb === undefined) {
+			// Store the promise so concurrent verifies share one computation.
+			entry.tmb = CZK.Thumbprint(cozKey);
+		}
+		return await entry.tmb;
 	},
 
 	/**
