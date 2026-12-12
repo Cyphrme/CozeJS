@@ -2,7 +2,9 @@
 
 For Coz, please see the README in the [Main Coz Project.](https://github.com/Cyphrme/Coz)
 
-For your project use `coz.min.js`.
+For your project use `coz.min.js`.  For the algorithms SubtleCrypto lacks
+(ES256k, Ed25519, Ed25519ph, Ed448, Ed448ph), use the optional
+`noble/coz_noble.min.js` instead.  See "Optional noble bundle" below.
 
 
 # Developing CozJS
@@ -96,14 +98,14 @@ Then go to `https://localhost:8082`.
 	186](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-4.pdf) defines
 	curves P-224, the [W3C recommendation omits
 	it](https://www.w3.org/TR/WebCryptoAPI/#dfn-EcKeyGenParams) and thus is not
-	implemented in Javascript.  The Javascript version of CozJS will probably only
-	support ES256, ES384, and ES512.  
+	implemented in Javascript.  Core CozJS supports ES256, ES384, and ES512, and
+	the optional noble bundle adds ES256k, Ed25519, Ed25519ph, Ed448, and Ed448ph.
 
 - **Ed25519** — The W3C Web Cryptography API recommendation omits Ed25519, so an
-	external package that implements the Ed25519 primitive is needed.  CozJS uses
-	[Paul Miller's noble-ed25519](https://github.com/paulmillr/noble-ed25519),
-	which provides Ed25519ph (prehash) support needed for Coz's digest-then-sign
-	architecture.  The upcoming [FIPS
+	external package that implements the Ed25519 primitive is needed.  The
+	optional noble bundle uses [Paul Miller's noble
+	libraries](https://github.com/paulmillr/noble-curves) for Ed25519, Ed25519ph
+	(prehash), and the other algorithms SubtleCrypto lacks.  The upcoming [FIPS
 	186-5](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-5-draft.pdf)
 	specifies Ed25519 support, which may eventually bring native SubtleCrypto
 	Ed25519 to browsers.
@@ -112,6 +114,28 @@ Then go to `https://localhost:8082`.
 	before signing while Go's ECDSA expects a digest to sign. This means that in
 	Javascript messages must be passed for signing, while in Go only a digest is
 	needed.
+
+## Optional noble bundle
+`noble/coz_noble.min.js` is a drop in replacement for `coz.min.js` that adds
+ES256k, Ed25519, Ed25519ph, Ed448, and Ed448ph using
+[@noble/curves](https://github.com/paulmillr/noble-curves) and
+[@noble/hashes](https://github.com/paulmillr/noble-hashes).  The core and standard
+bundles stay SubtleCrypto only with no dependencies, and without the noble bundle
+these algorithms throw "unsupported alg".  The noble versions are pinned exactly
+in `package.json` (with integrity hashes in `package-lock.json`), so run `npm
+ci` before building it.
+
+Like Go Coz, each algorithm signs `cad` as the message and signs
+deterministically, so signatures match Go byte for byte:
+
+- ES256k signs SHA-256(`cad`) with low-S and rejects high-S.
+- Ed25519 verifies with ZIP-215 rules (as Go's ed25519consensus).
+- Ed25519ph verifies like Go's crypto/ed25519 (cofactorless, exact R bytes).
+- Ed448 and Ed448ph verify cofactored, reject S >= L and non-canonical points,
+	and allow low-order points, as Go Coz does.  They hash with 64 byte SHAKE256.
+
+The bundle registers its implementations with `RegisterAlgImpl` from
+`algimpl.js`, which core checks before SubtleCrypto.
 
 
 

@@ -25,3 +25,10 @@ cp coz_all.min.js.map ../verifier/coz_all.min.js.map
 cd $COZJS/standard; 
 esbuild join_standard.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_standard.min.js
 )
+
+# Coz noble (optional): core plus the noble algs.  Requires `npm install` for
+# the pinned @noble devDependencies.
+(
+cd $COZJS/noble;
+esbuild join_noble.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_noble.min.js
+)

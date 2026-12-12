@@ -5,6 +5,7 @@ import {
 	SToArrayBuffer,
 	ArrayBufferTo64ut
 } from './coz.js';
+import { Digest } from './algimpl.js';
 
 export {
 	Canon,
@@ -66,16 +67,16 @@ async function CanonicalS(obj, can) {
 CanonicalHash puts input into canonical form and returns the array buffer of
 the digest.
 @param   {object}        input     Object being canonicalized.
-@param   {Hsh}           hash      Must be SubtleCrypto.digest() compatible (i.e. 'SHA-256').
+@param   {Hsh}           hash      E.g. 'SHA-256'.
 @param   {Can}           [can]     Array for canonical keys.
 @returns {ArrayBuffer}             ArrayBuffer of the digest.
-@throws  {error}                   Fails if hash is not given or invalid for SubtleCrypto.digest().
+@throws  {error}                   Fails if hash is not given or unsupported.
  */
 async function CanonicalHash(input, hash, can) {
 	if (isEmpty(hash)) {
 		throw new Error("Hash is not given");
 	}
-	return await crypto.subtle.digest(hash, await SToArrayBuffer(await CanonicalS(input, can)));
+	return await Digest(hash, await SToArrayBuffer(await CanonicalS(input, can)));
 }
 
 /**
