@@ -21,9 +21,9 @@ var MetaCzd;
 // DOM load
 document.addEventListener('DOMContentLoaded', () => {
 	if (window.location.hostname === "localhost") {
-		// Fix for local deving.  Change from `cyphr.me/coze` to
-		// `localhost/coze` 
-		document.getElementById('VerifierLink').href = "/coze";
+		// Fix for local deving.  Change from `cyphr.me/coz` to
+		// `localhost/coz` 
+		document.getElementById('VerifierLink').href = "/coz";
 	}
 
 	InputMsg = document.getElementById('InputMsg');
