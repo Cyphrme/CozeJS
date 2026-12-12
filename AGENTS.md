@@ -32,11 +32,11 @@ The Go reference implementation ([Cyphrme/Coz](https://github.com/Cyphrme/Coz)) 
 
 CozJs uses **esbuild** to bundle ESM modules into distributable files. No npm-based build pipeline — the build script uses esbuild directly.
 
-- **Build core:** `esbuild join.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coze.min.js`
-- **Build all (core + extensions):** `cd all && esbuild join_all.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coze_all.min.js`
-- **Build standard:** `cd standard && esbuild join_standard.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coze_standard.min.js`
-- **Full build:** `./BUILD.sh` (requires `$COZEJS` env var set to the repo root)
-- **Run verifier locally:** `cd verifier && go run server.go` → `https://localhost:8082/coze.html`
+- **Build core:** `esbuild join.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz.min.js`
+- **Build all (core + extensions):** `cd all && esbuild join_all.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_all.min.js`
+- **Build standard:** `cd standard && esbuild join_standard.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_standard.min.js`
+- **Full build:** `./BUILD.sh` (requires `$COZJS` env var set to the repo root)
+- **Run verifier locally:** `cd verifier && go run server.go` → `https://localhost:8082/coz.html`
 - **Run tests locally:** `cd verifier/browsertest && go run server.go` → `https://localhost:8082`
 
 > [!NOTE]
@@ -63,7 +63,7 @@ CozJs is structured as a flat set of ESM modules bundled via a join file:
 | :------------- | :---------------------------------------------------- |
 | `canon.js`     | Canonicalization — field ordering and canonical forms |
 | `alg.js`       | Algorithm definitions — cipher suite parameter sets   |
-| `coze.js`      | Core signing, verification, and coz object operations |
+| `coz.js`       | Core signing, verification, and coz object operations |
 | `key.js`       | Key generation, thumbprint computation, revocation    |
 | `cryptokey.js` | W3C CryptoKey conversion and SubtleCrypto integration |
 | `typedef.js`   | JSDoc type definitions for Coz objects                |
@@ -71,9 +71,9 @@ CozJs is structured as a flat set of ESM modules bundled via a join file:
 
 **Build variants:**
 
-- `coze.min.js` — Core only (via `join.js`)
-- `all/coze_all.min.js` — Core + extensions
-- `standard/coze_standard.min.js` — Standard subset
+- `coz.min.js` — Core only (via `join.js`)
+- `all/coz_all.min.js` — Core + extensions
+- `standard/coz_standard.min.js` — Standard subset
 
 **Verifier:** `verifier/` contains a self-contained browser application for signing and verifying coz messages, served locally via a Go HTTP server.
 
@@ -86,7 +86,7 @@ CozJs uses [BrowserTestJS](https://github.com/Cyphrme/BrowserTestJS) for in-brow
 - **Test runner:** BrowserTestJS (no Node.js test runner)
 - **Run tests:** `cd verifier/browsertest && go run server.go` → navigate to `https://localhost:8082`
 - **Test location:** `verifier/browsertest/`
-- **Online tests:** [GitHub Pages](https://cyphrme.github.io/CozeJS/verifier/browsertest/browsertest.html)
+- **Online tests:** [GitHub Pages](https://cyphrme.github.io/CozJS/verifier/browsertest/browsertest.html)
 
 ---
 
@@ -105,5 +105,5 @@ This is a **cryptographic library**. Security considerations are paramount:
 ## Configuration
 
 - **No `.env` files.** No server-side configuration.
-- **`$COZEJS` env var:** Must point to the repo root for `BUILD.sh` to function.
+- **`$COZJS` env var:** Must point to the repo root for `BUILD.sh` to function.
 - **Go server:** The local dev server (`verifier/server.go`) serves on `https://localhost:8082` with a self-signed certificate.

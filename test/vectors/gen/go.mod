@@ -1,4 +1,4 @@
-module github.com/cyphrme/cozejs/test/vectors/gen
+module github.com/cyphrme/cozjs/test/vectors/gen
 
 go 1.27.3
 

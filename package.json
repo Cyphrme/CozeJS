@@ -9,11 +9,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Cyphrme/CozeJS.git"
+    "url": "git+https://github.com/Cyphrme/CozJS.git"
   },
   "keywords": [
     "Coz",
-    "Coze",
     "JSON",
     "alg",
     "now",
@@ -65,7 +64,7 @@
   "author": "Cyphr.me",
   "license": "BSD-3-Clause",
   "bugs": {
-    "url": "https://github.com/Cyphrme/CozeJS/issues"
+    "url": "https://github.com/Cyphrme/CozJS/issues"
   },
-  "homepage": "https://github.com/Cyphrme/CozeJS#readme"
+  "homepage": "https://github.com/Cyphrme/CozJS#readme"
 }
