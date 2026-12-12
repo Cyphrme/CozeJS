@@ -5,6 +5,7 @@ import * as Enum from './alg.js';
 import * as CZK from './key.js';
 import * as CTK from './cryptokey.js';
 import { RawMembers, Compact } from './json.js';
+import { SigImpl, Digest } from './algimpl.js';
 
 export {
 	Sign,
@@ -87,6 +88,11 @@ The signed message is cad, the digest of pay, so ECDSA signs H(cad) as in Coz 1.
 @throws  {error}     Error, SyntaxError, DOMException, TypeError
  */
 async function SignPayRaw(pay, cozKey) {
+	const impl = SigImpl(cozKey.alg);
+	if (impl !== null) {
+		const cad = new Uint8Array(await cadBuffer(pay, cozKey.alg));
+		return ArrayBufferTo64ut(impl.Sign(B64ToUint8Array(cozKey.prv), cad));
+	}
 	return CTK.CryptoKey.SignBufferB64(
 		await CTK.CryptoKey.FromCozKey(cozKey),
 		await cadBuffer(pay, cozKey.alg)
@@ -298,6 +304,11 @@ The signed message is cad, the digest of pay, as in Coz 1.0.
 @throws {error}
  */
 async function VerifyPay(pay, cozKey, sig) {
+	const impl = SigImpl(cozKey.alg);
+	if (impl !== null) {
+		const cad = new Uint8Array(await cadBuffer(pay, cozKey.alg));
+		return impl.Verify(B64ToUint8Array(cozKey.pub), cad, B64ToUint8Array(sig));
+	}
 	return CTK.CryptoKey.VerifyArrayBuffer(
 		cozKey.alg,
 		await CTK.CryptoKey.FromCozKey(cozKey, true),
@@ -313,7 +324,7 @@ cadBuffer returns cad, the digest of pay with alg's hash, as an ArrayBuffer.
 @return {ArrayBuffer}
  */
 async function cadBuffer(pay, alg) {
-	return crypto.subtle.digest(Enum.HashAlg(alg), await SToArrayBuffer(pay));
+	return Digest(Enum.HashAlg(alg), await SToArrayBuffer(pay));
 }
 
 

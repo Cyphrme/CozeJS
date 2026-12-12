@@ -11,5 +11,6 @@ export * from '../coz.js';
 export * from '../json.js';
 export * from '../key.js';
 export * from '../cryptokey.js';
+export * from '../algimpl.js';
 // Coz Standard
 export * from '../standard/coz_array.js';

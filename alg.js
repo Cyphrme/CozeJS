@@ -42,9 +42,11 @@ const Algs = {
 	ES256: "ES256",
 	ES384: "ES384",
 	ES512: "ES512",
+	ES256k: "ES256k",
 	Ed25519: "Ed25519",
 	Ed25519ph: "Ed25519ph",
 	Ed448: "Ed448",
+	Ed448ph: "Ed448ph",
 	SHA224: "SHA-224",
 	SHA256: "SHA-256",
 	SHA384: "SHA-384",
@@ -84,6 +86,7 @@ const Curves = {
 	P256: "P-256",
 	P384: "P-384",
 	P521: "P-521",
+	Secp256k1: "secp256k1",
 	Curve25519: "Curve25519",
 	Curve448: "Curve448",
 };
@@ -146,10 +149,12 @@ function Genus(alg) {
 		case Algs.ES256:
 		case Algs.ES384:
 		case Algs.ES512:
+		case Algs.ES256k:
 			return GenAlgs.ECDSA;
 		case Algs.Ed25519:
 		case Algs.Ed25519ph:
 		case Algs.Ed448:
+		case Algs.Ed448ph:
 			return GenAlgs.EdDSA;
 		case Algs.SHA224:
 		case Algs.SHA256:
@@ -181,9 +186,11 @@ function Family(alg) {
 		case Algs.ES256:
 		case Algs.ES384:
 		case Algs.ES512:
+		case Algs.ES256k:
 		case Algs.Ed25519:
 		case Algs.Ed25519ph:
 		case Algs.Ed448:
+		case Algs.Ed448ph:
 			return FamAlgs.EC;
 		case Algs.SHA224:
 		case Algs.SHA256:
@@ -216,6 +223,7 @@ function HashAlg(alg) {
 			return Algs.SHA224;
 		case Algs.SHA256:
 		case Algs.ES256:
+		case Algs.ES256k:
 			return Algs.SHA256;
 		case Algs.SHA384:
 		case Algs.ES384:
@@ -229,6 +237,7 @@ function HashAlg(alg) {
 			return Algs.SHAKE128
 		case Algs.SHAKE256:
 		case Algs.Ed448:
+		case Algs.Ed448ph:
 			return Algs.SHAKE256
 		case Algs.SHA3224:
 			return Algs.SHA3224
@@ -293,12 +302,14 @@ function SigSize(alg) {
 		case Algs.ES224:
 			return 56
 		case Algs.ES256:
+		case Algs.ES256k:
 		case Algs.Ed25519:
 		case Algs.Ed25519ph:
 			return 64
 		case Algs.ES384:
 			return 96
 		case Algs.Ed448:
+		case Algs.Ed448ph:
 			return 114
 		case Algs.ES512:
 			return 132
@@ -327,8 +338,10 @@ function PubSize(alg) {
 		case Algs.ES224:
 			return 56
 		case Algs.Ed448:
+		case Algs.Ed448ph:
 			return 57
 		case Algs.ES256:
+		case Algs.ES256k:
 			return 64
 		case Algs.ES384:
 			return 96
@@ -356,12 +369,14 @@ function PrvSize(alg) {
 		case Algs.ES224:
 			return 28
 		case Algs.ES256:
+		case Algs.ES256k:
 		case Algs.Ed25519:
 		case Algs.Ed25519ph:
 			return 32
 		case Algs.ES384:
 			return 48
 		case Algs.Ed448:
+		case Algs.Ed448ph:
 			return 57
 		case Algs.ES512:
 			return 66
@@ -391,10 +406,13 @@ function Curve(alg) {
 			return Curves.P384;
 		case Algs.ES512: // P-521 is not ES512/SHA-512.  The curve != the alg/hash.
 			return Curves.P521;
+		case Algs.ES256k:
+			return Curves.Secp256k1;
 		case Algs.Ed25519:
 		case Algs.Ed25519ph:
 			return Curves.Curve25519;
 		case Algs.Ed448:
+		case Algs.Ed448ph:
 			return Curves.Curve448;
 	}
 }
@@ -427,6 +445,7 @@ const order = {
 	"ES256": BigInt("0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551"),
 	"ES384": BigInt("0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC7634D81F4372DDF581A0DB248B0A77AECEC196ACCC52973"),
 	"ES512": BigInt("0x1FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA51868783BF2F966B7FCC0148F709A5D03BB5C9B8899C47AEBB6FB71E91386409"),
+	"ES256k": BigInt("0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141"),
 }
 
 const halfOrder = {
@@ -434,6 +453,7 @@ const halfOrder = {
 	"ES256": order["ES256"] >> BigInt(1),
 	"ES384": order["ES384"] >> BigInt(1),
 	"ES512": order["ES512"] >> BigInt(1),
+	"ES256k": order["ES256k"] >> BigInt(1),
 }
 
 /**
@@ -446,7 +466,7 @@ function CurveOrder(alg) {
 	switch (alg) {
 		default:
 			throw new Error("CurveOrder: unsupported curve: " + alg);
-		case "ES224": case "ES256": case "ES384": case "ES512":
+		case "ES224": case "ES256": case "ES384": case "ES512": case "ES256k":
 			return order[alg];
 	}
 }
@@ -461,7 +481,7 @@ function CurveHalfOrder(alg) {
 	switch (alg) {
 		default:
 			throw new Error("CurveHalfOrder: unsupported curve: " + alg);
-		case "ES224": case "ES256": case "ES384": case "ES512":
+		case "ES224": case "ES256": case "ES384": case "ES512": case "ES256k":
 			return halfOrder[alg];
 	}
 }

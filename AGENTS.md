@@ -24,7 +24,7 @@ The Go reference implementation ([Cyphrme/Coz](https://github.com/Cyphrme/Coz)) 
 > [!NOTE]
 > The project was formerly named "Coze" / "CozeJS". The spec has been renamed to **Coz** to avoid an SEO conflict. Use "Coz" and "CozJS" in all new work.
 
-**Supported algorithms:** ES256, ES384, ES512 (via SubtleCrypto). ES224 is omitted because the W3C WebCryptoAPI excludes P-224.
+**Supported algorithms:** ES256, ES384, ES512 (via SubtleCrypto). ES224 is omitted because the W3C WebCryptoAPI excludes P-224. The optional noble bundle (`noble/coz_noble.min.js`) adds ES256k, Ed25519, Ed25519ph, Ed448, and Ed448ph using `@noble/curves` and `@noble/hashes`.
 
 ---
 
@@ -35,12 +35,15 @@ CozJS uses **esbuild** to bundle ESM modules into distributable files. No npm-ba
 - **Build core:** `esbuild join.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz.min.js`
 - **Build all (core + extensions):** `cd all && esbuild join_all.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_all.min.js`
 - **Build standard:** `cd standard && esbuild join_standard.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_standard.min.js`
-- **Full build:** `./BUILD.sh` (requires `$COZJS` env var set to the repo root)
+- **Build noble (optional), without npm:** clone `noble-curves` and `noble-hashes` at tag `2.5.0` (`git clone --depth 1 --branch 2.5.0 https://github.com/paulmillr/noble-curves`, same for `noble-hashes`), then `NOBLE_CURVES=... NOBLE_HASHES=... COZJS=$PWD ./BUILD.sh`.  Alternatively, `npm ci && cd noble && esbuild join_noble.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_noble.min.js`
+- **Full build:** `./BUILD.sh` (requires `$COZJS` env var set to the repo root; builds the noble bundle only if `NOBLE_CURVES`/`NOBLE_HASHES` are set or `node_modules/@noble` exists)
+- **Node tests:** `node --test test/*.test.mjs` (`npm test` runs the same)
+- **Using CozJS:** no npm needed; download the prebuilt `coz.min.js` or `noble/coz_noble.min.js`, or clone the repo.
 - **Run verifier locally:** `cd verifier && go run server.go` → `https://localhost:8082/coz.html`
 - **Run tests locally:** `cd verifier/browsertest && go run server.go` → `https://localhost:8082`
 
 > [!NOTE]
-> esbuild can be installed via `go install github.com/evanw/esbuild/cmd/esbuild@v0.15.8` or from [esbuild's installation docs](https://esbuild.github.io/getting-started/#build-from-source).
+> esbuild can be installed via `go install github.com/evanw/esbuild/cmd/esbuild@v0.27.0`, from its standalone binary, or from [esbuild's installation docs](https://esbuild.github.io/getting-started/#build-from-source).
 
 ---
 
@@ -51,7 +54,7 @@ CozJS uses **esbuild** to bundle ESM modules into distributable files. No npm-ba
 - **No TypeScript:** Plain JavaScript. No `.ts` files, no `tsconfig.json`.
 - **Prefer `const`** over `let`. Never use `var`.
 - **Naming:** Follow existing conventions — lowercase module names (`alg.js`, `canon.js`, `key.js`), camelCase for functions and variables.
-- **No external runtime dependencies.** Cryptographic primitives come from the browser's SubtleCrypto API.
+- **No external runtime dependencies in core.** Core and standard use only the browser's SubtleCrypto API. Only the optional noble bundle uses `@noble/curves` and `@noble/hashes`, pinned exactly as devDependencies.
 
 ---
 
@@ -66,6 +69,8 @@ CozJS is structured as a flat set of ESM modules bundled via a join file:
 | `coz.js`       | Core signing, verification, and coz object operations |
 | `key.js`       | Key generation, thumbprint computation, revocation    |
 | `cryptokey.js` | W3C CryptoKey conversion and SubtleCrypto integration |
+| `algimpl.js`   | Registry for optional alg and hash implementations    |
+| `noble/`       | Optional noble implementations and their join file    |
 | `typedef.js`   | JSDoc type definitions for Coz objects                |
 | `join.js`      | Entry point — re-exports all core modules for esbuild |
 
@@ -74,6 +79,7 @@ CozJS is structured as a flat set of ESM modules bundled via a join file:
 - `coz.min.js` — Core only (via `join.js`)
 - `all/coz_all.min.js` — Core + extensions
 - `standard/coz_standard.min.js` — Standard subset
+- `noble/coz_noble.min.js` — Core + noble algs (optional, drop in for `coz.min.js`)
 
 **Verifier:** `verifier/` contains a self-contained browser application for signing and verifying coz messages, served locally via a Go HTTP server.
 

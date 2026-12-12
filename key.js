@@ -5,7 +5,9 @@ import * as Enum from './alg.js';
 import {
 	isEmpty,
 	B64ToUint8Array,
+	ArrayBufferTo64ut,
 } from './coz.js';
+import { SigImpl } from './algimpl.js';
 
 export {
 	NewKey,
@@ -40,13 +42,15 @@ async function NewKey(alg, tag) {
 	if (isEmpty(alg)) {
 		alg = Enum.Algs.ES256;
 	}
-	if (Enum.Genus(alg) == Enum.GenAlgs.ECDSA) {
-		var keyPair = await CTK.CryptoKey.New(alg);
+	const impl = SigImpl(alg);
+	let k;
+	if (impl !== null) {
+		const kp = impl.NewKey();
+		k = { alg: alg, pub: ArrayBufferTo64ut(kp.pub), prv: ArrayBufferTo64ut(kp.prv) };
 	} else {
-		throw new Error("Coz.NewKey: only ECDSA algs are currently supported.");
+		const keyPair = await CTK.CryptoKey.New(alg);
+		k = await CTK.CryptoKey.CryptoKeyToCozKey(keyPair.privateKey);
 	}
-
-	let k = await CTK.CryptoKey.CryptoKeyToCozKey(keyPair.privateKey);
 	k.now = Math.floor(Date.now() / 1000); // To get Unix from js, divide by 1000.
 	k.tmb = await Thumbprint(k);
 	if (!isEmpty(tag)) {
@@ -150,6 +154,24 @@ async function Correct(ck) {
 		return true;
 	}
 
+	// A registered implementation can compute pub from prv, so compare it.
+	const impl = isPrvEmpty ? null : SigImpl(ck.alg);
+	if (impl !== null) {
+		let pub;
+		try {
+			pub = ArrayBufferTo64ut(impl.Pub(B64ToUint8Array(ck.prv)));
+		} catch (e) {
+			console.error("Correct: invalid prv.");
+			return false;
+		}
+		if (!isPubEmpty && ck.pub !== pub) {
+			console.error("Correct: pub does not match prv.");
+			return false;
+		}
+		ck = { ...ck, pub: pub };
+		isPubEmpty = false;
+	}
+
 	// prv is not set
 	if (!isPubEmpty && ck.pub.length !== p.PubSizeB64) {
 		console.error("Correct: Incorrect pub size: ", ck.pub.length);
@@ -183,11 +205,17 @@ async function Correct(ck) {
 	// `pub` must also be populated, for cryptokey, since we do not have RecalcX().
 	if (!isPrvEmpty && !isPubEmpty) {
 		let Coz = await import('./coz.js');
-		let cryptoKey = await CTK.CryptoKey.FromCozKey(ck);
-		let mldBuffer = await Coz.SToArrayBuffer("Test Signing")
-		let sig = await CTK.CryptoKey.SignBuffer(cryptoKey, mldBuffer);
-		let pubKey = await CTK.CryptoKey.FromCozKey(ck, true);
-		let result = await CTK.CryptoKey.VerifyArrayBuffer(ck.alg, pubKey, mldBuffer, sig);
+		let result;
+		if (impl !== null) {
+			const sig = await Coz.SignPayRaw("Test Signing", ck);
+			result = await Coz.VerifyPay("Test Signing", ck, sig);
+		} else {
+			let cryptoKey = await CTK.CryptoKey.FromCozKey(ck);
+			let mldBuffer = await Coz.SToArrayBuffer("Test Signing")
+			let sig = await CTK.CryptoKey.SignBuffer(cryptoKey, mldBuffer);
+			let pubKey = await CTK.CryptoKey.FromCozKey(ck, true);
+			result = await CTK.CryptoKey.VerifyArrayBuffer(ck.alg, pubKey, mldBuffer, sig);
+		}
 
 		if (!result) {
 			console.error("Correct: private key invalid.");
@@ -221,16 +249,26 @@ const curveParams = {
 };
 
 /**
-pubOnCurve reports whether an ECDSA key's pub is a point on its curve, and
-is true for non-ECDSA algs.  Without it, invalid pubs get a tmb (Go Coz #50,
-#81).
+pubOnCurve reports whether a key's pub is valid for its alg, such as a point
+on its curve.  Without it, invalid pubs get a tmb (Go Coz #50, #81).
 @param   {Key}      cozKey
 @returns {boolean}
+@throws  {error}    Unsupported alg.
  */
 function pubOnCurve(cozKey) {
 	let c = curveParams[cozKey.alg];
 	if (c === undefined) {
-		return true;
+		let b;
+		try {
+			b = B64ToUint8Array(cozKey.pub);
+		} catch (e) {
+			return false;
+		}
+		// Like Go, check only the length of Ed25519 pubs, so they need no implementation.
+		if (cozKey.alg === Enum.Algs.Ed25519 || cozKey.alg === Enum.Algs.Ed25519ph) {
+			return b.length === Enum.PubSize(cozKey.alg);
+		}
+		return SigImpl(cozKey.alg).PubValid(b);
 	}
 	let b;
 	try {
