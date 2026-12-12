@@ -14,6 +14,7 @@ export {
 	Verify,
 	VerifyPay,
 	Meta,
+	MetaCozArray,
 
 	// Base conversion
 	SToArrayBuffer,
@@ -413,6 +414,38 @@ async function Meta(coz, alg) {
 	return meta;
 }
 
+
+/**
+MetaCozArray returns the Meta fields that are the same in every coz of cozies,
+an array of raw coz JSON strings, omitting fields that differ or are missing
+from any coz.  Each coz is passed to Meta with alg, so an invalid coz throws
+Meta's error.  An empty array returns an empty Meta, since no field is common.
+MetaCozArray is a JS-only extra that is not in the Go reference.
+@param  {string[]} cozies  Array of raw coz JSON strings.
+@param  {Alg}      [alg]   Passed to Meta for each coz.
+@return {Meta}             Common Meta fields.
+@throws {error}
+ */
+async function MetaCozArray(cozies, alg) {
+	if (!Array.isArray(cozies)) {
+		throw new TypeError("MetaCozArray: cozies must be an array of raw JSON strings.");
+	}
+	let meta;
+	for (const coz of cozies) {
+		const m = await Meta(coz, alg);
+		if (meta === undefined) {
+			meta = m;
+			continue;
+		}
+		// Keep only fields present and equal in both; can is the only array.
+		for (const f of Object.keys(meta)) {
+			if (m[f] === undefined || JSON.stringify(m[f]) !== JSON.stringify(meta[f])) {
+				delete meta[f];
+			}
+		}
+	}
+	return meta ?? {};
+}
 
 ///////////////////////////////////
 // Base Conversion
