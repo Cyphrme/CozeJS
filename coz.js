@@ -212,7 +212,7 @@ function CheckPay(rawPay, name) {
 		throw new Error(`${name}: coz.pay must be an object or null.`);
 	}
 	const pay = JSON.parse(rawPay);
-	// Standard fields are strictly typed, so null is an error and not absent.
+	// Standard fields, if present, must have the type Coz specifies.
 	for (const f of ["alg", "tmb", "typ"]) {
 		if (pay[f] !== undefined && typeof pay[f] !== "string") {
 			throw new Error(`${name}: coz.pay.${f} must be a string.`);
