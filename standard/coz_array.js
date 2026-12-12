@@ -1,9 +1,9 @@
 "use strict";
 
 import {
-	isEmpty,
 	Verify
 } from '../coz.js';
+import { RawMembers } from '../json.js';
 
 export {
 	VerifyCozArray
@@ -30,11 +30,10 @@ VerifiedArray - Used when verifying array of coz objects.
 */
 
 /**
-VerifyCozArray verifies an array of coz objects and returns a single
+VerifyCozArray verifies an array of raw coz JSON strings and returns a single
 "VerifiedArray" object.  If a coz has a key, it is ignored, the given
-cozKey is always used.  Assumes that object has no duplicate fields since
-this is disallowed in Javascript.
-@param  {coz[]}           coz        Array of Coz objects.
+cozKey is always used.  Each coz is verified as in Verify, so objects throw.
+@param  {string[]}        coz        Array of raw coz JSON strings.
 @param  {Key}              cozKey     Javascript object. Coz Key.
 @return {VerifiedArray}
 @throws {error}
@@ -57,8 +56,8 @@ async function VerifyCozArray(coz, cozKey) {
 	let copy = [...coz]; // Copy so original isn't modified.
 	for (let c of copy) {
 
-		if (!isEmpty(c.coz)) { // "coz" encapsulated?
-			c = c.coz;
+		if (typeof c === "string") { // "coz" encapsulated?
+			c = RawMembers(c).get("coz") ?? c;
 		}
 
 		let valid = await Verify(c, cozKey);

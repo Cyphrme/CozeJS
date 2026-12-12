@@ -203,7 +203,7 @@ async function test_Sign() {
 		},
 			cozKey
 		);
-		if (true !== await Coz.Verify(coz, cozKey)) {
+		if (true !== await Coz.Verify(JSON.stringify(coz), cozKey)) {
 			return false
 		}
 	}
@@ -268,12 +268,12 @@ async function test_ValidateTimestamp() {
 };
 
 async function test_Verify() {
-	let v = await Coz.Verify(GoldenCoz, GoldenCozKey)
+	let v = await Coz.Verify(JSON.stringify(GoldenCoz), GoldenCozKey)
 	if (v !== true) {
 		console.error(`Coz test: Failed on Verify: Coz: ${GoldenCoz}, Key: ${GoldenCozKey}`)
 		return false
 	}
-	v = await Coz.Verify(GoldenCozBad, GoldenCozKey)
+	v = await Coz.Verify(JSON.stringify(GoldenCozBad), GoldenCozKey)
 	if (v !== false) {
 		return false
 	}
@@ -309,7 +309,7 @@ async function test_VerifyArray() {
 		cozKey
 	),
 	];
-	let v = await Coz.VerifyCozArray(cozies, cozKey);
+	let v = await Coz.VerifyCozArray(cozies.map((c) => JSON.stringify(c)), cozKey);
 	if (v.FailedCount !== 0 || v.FailedCozies.length > 0 || !v.VerifiedAll || v.VerifiedCount !== 3) {
 		return false;
 	}
@@ -344,14 +344,14 @@ async function test_Param() {
 // This test should closely resemble the Go implementation test
 // `ExampleCoz_MetaWithAlg`
 async function test_Meta() {
-	let meta = JSON.stringify(await Coz.Meta(GoldenCoz))
+	let meta = JSON.stringify(await Coz.Meta(JSON.stringify(GoldenCoz)))
 	let goldenMeta = `{"alg":"ES256","now":1623132000,"tmb":"U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg","typ":"cyphr.me/msg/create","can":["msg","alg","now","tmb","typ"],"cad":"XzrXMGnY0QFwAKkr43Hh-Ku3yUS8NVE0BdzSlMLSuTU","sig":"6PGc7F7QKZW7Det4HDHOv7OUZPm8CWdG9GcxYIfu27NsOI-d3MYPf7nl8T-0NZlQJF6CYZiPDwfpXCo_WvTuoA","czd":"pLJPWGeMfXSYEyKh2NfbupI1nzxiSyLczzHYYc2fjuI"}`
 	if (meta != goldenMeta) {
 		throw new Error("meta and goldenMeta not equal")
 	}
 
 	// No coz.pay.alg but parameter alg given.
-	meta = JSON.stringify(await Coz.Meta(JSON.parse(`{
+	meta = JSON.stringify(await Coz.Meta(`{
     "pay": {
         "msg": "Coz is a cryptographic JSON messaging specification.",
         "now": 1623132000,
@@ -359,7 +359,7 @@ async function test_Meta() {
         "typ": "cyphr.me/msg/create"
     },
     "sig": "37R-VP0BaR31_vjtOgdZP7lpanTMdQy07xz83o_I7mFMMt2BdoZwdXOAn0dxtKpPrhPPNxBTe-O12ifeiCnONQ"
-}`), "ES256"))
+}`, "ES256"))
 	goldenMeta = `{"alg":"ES256","now":1623132000,"tmb":"U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg","typ":"cyphr.me/msg/create","can":["msg","now","tmb","typ"],"cad":"BZxsmjnmvPrvEQHZ6Ux0IR1QPFRhpjSmkpAjKvUMtfc","sig":"37R-VP0BaR31_vjtOgdZP7lpanTMdQy07xz83o_I7mFMMt2BdoZwdXOAn0dxtKpPrhPPNxBTe-O12ifeiCnONQ","czd":"NShGQ0KdJ4Bnx6TlXyKCaYG-4Q_Pxf3IK61_lLG0VxE"}`
 	if (meta != goldenMeta) {
 		throw new Error("meta and goldenMeta not equal")
@@ -367,14 +367,14 @@ async function test_Meta() {
 
 	// No coz.pay.alg but parameter alg given. No coz.sig so coz.sig must not be
 	// populated and coz.czd not calculated. 
-	meta = JSON.stringify(await Coz.Meta(JSON.parse(`{
+	meta = JSON.stringify(await Coz.Meta(`{
     "pay": {
         "msg": "Coz is a cryptographic JSON messaging specification.",
         "now": 1623132000,
         "tmb": "U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg",
         "typ": "cyphr.me/msg/create"
     }
-}`), "ES256"))
+}`, "ES256"))
 	goldenMeta = `{"alg":"ES256","now":1623132000,"tmb":"U5XUZots-WmQYcQWmsO751Xk0yeVi9XUKWQ2mGz6Aqg","typ":"cyphr.me/msg/create","can":["msg","now","tmb","typ"],"cad":"BZxsmjnmvPrvEQHZ6Ux0IR1QPFRhpjSmkpAjKvUMtfc"}`
 	if (meta != goldenMeta) {
 		throw new Error("meta and goldenMeta not equal")
@@ -383,7 +383,7 @@ async function test_Meta() {
 	// Meta with mismatched alg must fail
 	let errored = false
 	try {
-		meta = JSON.stringify(await Coz.Meta(GoldenCoz, "ES512"))
+		meta = JSON.stringify(await Coz.Meta(JSON.stringify(GoldenCoz), "ES512"))
 	} catch (e) {
 		errored = true
 	}
@@ -394,7 +394,7 @@ async function test_Meta() {
 	// Meta with no alg must fail.  
 	errored = false
 	try {
-		meta = await Coz.Meta(JSON.parse(`{
+		meta = await Coz.Meta(`{
 	"pay": {
 			"msg": "Coz is a cryptographic JSON messaging specification.",
 			"now": 1623132000,
@@ -402,7 +402,7 @@ async function test_Meta() {
 			"typ": "cyphr.me/msg/create"
 	},
 	"sig": "37R-VP0BaR31_vjtOgdZP7lpanTMdQy07xz83o_I7mFMMt2BdoZwdXOAn0dxtKpPrhPPNxBTe-O12ifeiCnONQ"
-}`))
+}`)
 	} catch (e) {
 		errored = true
 	}
@@ -541,7 +541,7 @@ async function test_Valid() {
 // the coz that is generated.
 async function test_Revoke() {
 	let coz = await Coz.Revoke(GoldenCozKey, "Test revoke.");
-	if (!(await Coz.Verify(coz, GoldenCozKey)) || !Coz.IsRevoked(GoldenCozKey)) {
+	if (!(await Coz.Verify(JSON.stringify(coz), GoldenCozKey)) || !Coz.IsRevoked(GoldenCozKey)) {
 		return false;
 	}
 	return true;
@@ -555,7 +555,7 @@ async function test_RVKMaxSize() {
 
 	// 1. Normal revoke with short message — should succeed.
 	let coz = await Coz.Revoke(key, "Short revoke.");
-	if (!(await Coz.Verify(coz, key))) {
+	if (!(await Coz.Verify(JSON.stringify(coz), key))) {
 		console.error("RVKMaxSize: Normal revoke failed verification.");
 		return false;
 	}
@@ -587,7 +587,7 @@ async function test_RVKMaxSize() {
 		"sig": "AAAA" // Invalid sig, but RVK_MAX_SIZE check is before sig verify.
 	};
 	try {
-		await Coz.Verify(fakeCoz, key3);
+		await Coz.Verify(JSON.stringify(fakeCoz), key3);
 		console.error("RVKMaxSize: Verify() accepted oversized revoke payload.");
 		return false;
 	} catch (e) {
@@ -780,13 +780,13 @@ async function test_LowS() {
 	for (let c of highSCozies) {
 		let coz = JSON.parse(c);
 
-		let v = await Coz.Verify(coz, GoldenCozKey);
+		let v = await Coz.Verify(c, GoldenCozKey);
 		if (v) {
 			return ("High-S Should not be valid. ");
 		}
 
 		coz.sig = await Coz.SigToLowS("ES256", coz.sig);
-		v = await Coz.Verify(coz, GoldenCozKey);
+		v = await Coz.Verify(JSON.stringify(coz), GoldenCozKey);
 		if (!v) {
 			return ("High-S to low-S should be valid. ");
 		}
@@ -832,7 +832,7 @@ async function test_B64Canonical() {
 	}
 	failed = false
 	try {
-		failed = await Coz.Verify(nonCanonicalCozSig, GoldenCozKey)
+		failed = await Coz.Verify(JSON.stringify(nonCanonicalCozSig), GoldenCozKey)
 	} catch (e) {
 		failed = true
 	}
@@ -852,7 +852,7 @@ async function test_B64Canonical() {
 	}
 	failed = false
 	try {
-		failed = await Coz.Verify(nonCanonicalCozTmb, GoldenCozKey)
+		failed = await Coz.Verify(JSON.stringify(nonCanonicalCozTmb), GoldenCozKey)
 	} catch (e) {
 		failed = true
 	}

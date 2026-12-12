@@ -3,6 +3,8 @@
 export {
 	CheckJSON,
 	Parse,
+	RawMembers,
+	Compact,
 }
 
 // MaxDepth is the maximum JSON nesting depth, the same as Go's jsontext.
@@ -34,13 +36,72 @@ any depth and no lone surrogates. Names are compared after unescaping, so
 @throws  {Error}         On invalid JSON, duplicates, or invalid UTF-8.
  */
 function CheckJSON(text) {
+	scan(text);
+}
+
+/**
+RawMembers strictly checks text like CheckJSON and returns the top level members
+of the JSON object as a Map of unescaped name to the raw JSON text of its value,
+exactly as written. Verify needs the raw bytes of `pay`, not a re-serialization.
+@param   {string}  text  JSON object text.
+@returns {Map<string,string>}
+@throws  {Error}         On invalid JSON, duplicates, invalid UTF-8, or a non object.
+ */
+function RawMembers(text) {
+	const members = scan(text);
+	if (members === null) {
+		throw new Error("RawMembers: JSON value is not an object.");
+	}
+	return members;
+}
+
+/**
+Compact removes the insignificant whitespace from valid JSON text, leaving
+strings and numbers as written. Coz's `cad` is the digest of compact `pay`.
+@param   {string}  text  Valid JSON text, e.g. from RawMembers.
+@returns {string}
+ */
+function Compact(text) {
+	let out = "";
+	let start = 0; // Start of the pending run to keep.
+	let inString = false;
+	for (let i = 0; i < text.length; i++) {
+		const c = text[i];
+		if (inString) {
+			if (c === "\\") {
+				i++; // Skip the escaped character.
+			} else if (c === '"') {
+				inString = false;
+			}
+		} else if (c === '"') {
+			inString = true;
+		} else if (c === " " || c === "\t" || c === "\n" || c === "\r") {
+			out += text.slice(start, i);
+			start = i + 1;
+		}
+	}
+	return out + text.slice(start);
+}
+
+/**
+scan checks text as CheckJSON does. If text is an object, scan returns its top
+level members as in RawMembers, otherwise null.
+@param   {string}  text  JSON text.
+@returns {Map<string,string>|null}
+@throws  {Error}         On invalid JSON, duplicates, or invalid UTF-8.
+ */
+function scan(text) {
 	if (typeof text !== "string") {
 		throw new TypeError("CheckJSON: text must be a string.");
 	}
 	const n = text.length;
 	let i = 0;
+	const isObject = /^[ \t\n\r]*\{/.test(text); // Root kind, for the return value.
 	const stack = []; // Open containers: a Set of names for an object, null for an array.
 	let state = "value"; // Next expected: "value", "key", or "after" a value.
+	const members = new Map(); // Top level members of an object, name to raw value.
+	let name1 = null; // Name of the top level member being read.
+	let start1 = -1; // Start of that member's value.
 
 	// fail throws a syntax error at the current position.
 	const fail = (msg) => {
@@ -123,6 +184,14 @@ function CheckJSON(text) {
 		}
 		i += word.length;
 	};
+	// done ends a value, recording it if it is a top level member.
+	const done = () => {
+		if (stack.length === 1 && name1 !== null) {
+			members.set(name1, text.slice(start1, i));
+			name1 = null;
+		}
+		state = "after";
+	};
 	// close pops the container if the closing token matches.
 	const close = (ch, isObj) => {
 		if (stack.length === 0 || (stack[stack.length - 1] !== null) !== isObj) {
@@ -130,7 +199,7 @@ function CheckJSON(text) {
 		}
 		stack.pop();
 		i++;
-		state = "after";
+		done();
 	};
 
 	for (;;) {
@@ -145,6 +214,9 @@ function CheckJSON(text) {
 				throw new Error(`Coz: JSON duplicate field ${JSON.stringify(name)}`);
 			}
 			names.add(name);
+			if (stack.length === 1) {
+				name1 = name;
+			}
 			ws();
 			if (text[i] !== ":") {
 				fail("expected ':'");
@@ -153,6 +225,9 @@ function CheckJSON(text) {
 			state = "value";
 		} else if (state === "value") {
 			const ch = text[i];
+			if (name1 !== null && stack.length === 1) {
+				start1 = i;
+			}
 			if (ch === "{" || ch === "[") {
 				if (stack.length >= MaxDepth) {
 					fail("exceeded max depth");
@@ -169,16 +244,16 @@ function CheckJSON(text) {
 				state = isObj ? "key" : "value";
 			} else if (ch === '"') {
 				str();
-				state = "after";
+				done();
 			} else if (ch === "t") {
 				lit("true");
-				state = "after";
+				done();
 			} else if (ch === "f") {
 				lit("false");
-				state = "after";
+				done();
 			} else if (ch === "n") {
 				lit("null");
-				state = "after";
+				done();
 			} else {
 				NumberRE.lastIndex = i;
 				const m = NumberRE.exec(text);
@@ -186,14 +261,14 @@ function CheckJSON(text) {
 					fail(i >= n ? "unexpected end of JSON" : "invalid value");
 				}
 				i += m[0].length;
-				state = "after";
+				done();
 			}
 		} else { // "after"
 			if (stack.length === 0) {
 				if (i < n) {
 					fail("invalid data after top-level value");
 				}
-				return;
+				return isObject ? members : null;
 			}
 			const top = stack[stack.length - 1];
 			const ch = text[i];

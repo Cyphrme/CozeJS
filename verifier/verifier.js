@@ -88,7 +88,7 @@ async function Verify() {
 
 	try {
 		var key = Coz.Parse(InputKey.value);
-		var verified = await Coz.Verify(coz, key);
+		var verified = await Coz.Verify(InputMsg.value, key); // Raw text: the signed bytes.
 
 		if (Coz.IsRevoked(key)) {
 			RvkMsg.innerText = "⚠️ Key is revoked since " + new Date(key.rvk * 1000).toLocaleString()
@@ -96,7 +96,7 @@ async function Verify() {
 
 		if (verified) {
 			OutMsg.innerText = "✅ Verified";
-			Meta(coz, key);
+			Meta(InputMsg.value, key);
 			return;
 		}
 	} catch (e) { }
@@ -105,7 +105,7 @@ async function Verify() {
 	let AlgFromSelectKey = {
 		alg: AlgSelect.value
 	};
-	Meta(coz, AlgFromSelectKey);
+	Meta(InputMsg.value, AlgFromSelectKey);
 }
 
 async function Sign() {
@@ -172,7 +172,7 @@ async function Sign() {
 	OutMsg.textContent = JSON.stringify(newCoz, null, "  ");
 
 
-	Meta(newCoz, cozKey);
+	Meta(JSON.stringify(newCoz), cozKey);
 }
 
 

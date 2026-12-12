@@ -17,17 +17,17 @@ test('rejects attacker pub claiming the victim tmb', async () => {
 	const attacker = await Coz.NewKey('ES256');
 	const coz = await Coz.SignCozRaw({ pay: { msg: 'spoof', alg: 'ES256', tmb: victim.tmb } }, { ...attacker, tmb: victim.tmb });
 	const spoofKey = { alg: 'ES256', pub: attacker.pub, tmb: victim.tmb };
-	await assert.rejects(Coz.Verify(coz, spoofKey), /tmb/);
+	await assert.rejects(Coz.Verify(JSON.stringify(coz), spoofKey), /tmb/);
 });
 
 test('rejects pay tmb that does not match a pub-only key', async () => {
 	const attacker = await Coz.NewKey('ES256');
 	const coz = await Coz.SignCozRaw({ pay: { msg: 'spoof', alg: 'ES256', tmb: victim.tmb } }, { ...attacker, tmb: victim.tmb });
-	await assert.rejects(Coz.Verify(coz, { alg: 'ES256', pub: attacker.pub }), /tmb/);
+	await assert.rejects(Coz.Verify(JSON.stringify(coz), { alg: 'ES256', pub: attacker.pub }), /tmb/);
 });
 
 test('verifies with a pub-only key', async () => {
 	const k = await Coz.NewKey('ES256');
 	const coz = await Coz.SignCozRaw({ pay: { msg: 'ok', alg: 'ES256', tmb: k.tmb } }, k);
-	assert.equal(await Coz.Verify(coz, { alg: 'ES256', pub: k.pub }), true);
+	assert.equal(await Coz.Verify(JSON.stringify(coz), { alg: 'ES256', pub: k.pub }), true);
 });

@@ -32,7 +32,7 @@ function skipReason(v) {
 for (const v of vectors) {
 	test(`digests ${v.name}`, { skip: skipReason(v) }, async () => {
 		assert.equal(await Coz.Thumbprint(v.key), v.tmb, 'tmb');
-		const meta = await Coz.Meta(v.coz, v.alg);
+		const meta = await Coz.Meta(JSON.stringify(v.coz), v.alg);
 		assert.deepEqual(meta.can, v.can, 'can');
 		assert.equal(meta.cad, v.cad, 'cad');
 		assert.equal(meta.czd, v.czd, 'czd');
@@ -44,7 +44,7 @@ const verifyAlgs = ['ES256', 'ES384', 'ES512'];
 
 for (const v of vectors.filter(v => verifyAlgs.includes(v.alg))) {
 	test(`verifies ${v.name}`, async () => {
-		assert.equal(await Coz.VerifyPay(JSON.stringify(v.coz.pay), v.key, v.coz.sig), true);
+		assert.equal(await Coz.Verify(JSON.stringify(v.coz), v.key), true);
 	});
 }
 
@@ -52,7 +52,7 @@ for (const alg of verifyAlgs) {
 	test(`sign and verify ${alg}`, async () => {
 		const v = vectors.find(v => v.alg === alg);
 		const coz = await Coz.SignCozRaw({ pay: structuredClone(v.coz.pay) }, v.key);
-		assert.equal(await Coz.Verify(coz, v.key), true);
+		assert.equal(await Coz.Verify(JSON.stringify(coz), v.key), true);
 	});
 }
 
@@ -60,5 +60,5 @@ test('rejects v0.8 sig over pay instead of cad', async () => {
 	const v = vectors.find(v => v.name === 'GoldenCoz');
 	// Pre-1.0 CozJS signed pay directly; Coz 1.0 signs cad (Go Coz #71).
 	const coz = { pay: v.coz.pay, sig: 'OJ4_timgp-wxpLF3hllrbe55wdjhzGOLgRYsGO1BmIMYbo4VKAdgZHnYyIU907ZTJkVr8B81A2K8U4nQA6ONEg' };
-	assert.equal(await Coz.Verify(coz, v.key), false);
+	assert.equal(await Coz.Verify(JSON.stringify(coz), v.key), false);
 });

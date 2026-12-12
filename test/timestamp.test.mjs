@@ -17,6 +17,8 @@ const sig = 'A'.repeat(86);
 
 const valid = [0, 1, 1623132000, Coz.MaxSafeTimestamp];
 const invalid = [-1, -0, 1.5, Coz.MaxSafeTimestamp + 1, null, '1623132000', true, NaN, Infinity];
+// Raw JSON tokens Verify rejects, including spellings of integers that Go rejects.
+const invalidRaw = ['-1', '-0', '1.5', '1.0', '1e2', '9007199254740992', 'null', '"1623132000"', 'true'];
 
 test('validateTimestamp accepts 0 through MaxSafeTimestamp', () => {
 	for (const t of valid) {
@@ -32,15 +34,15 @@ test('validateTimestamp rejects invalid values', () => {
 
 for (const field of ['now', 'rvk']) {
 	test(`Verify rejects invalid ${field}`, async () => {
-		for (const t of invalid) {
-			const coz = { pay: { alg: 'ES256', [field]: t }, sig };
-			await assert.rejects(Coz.Verify(coz, key), /validateTimestamp/, `${field} ${String(t)}`);
+		for (const t of invalidRaw) {
+			const coz = `{"pay":{"alg":"ES256","${field}":${t}},"sig":"${sig}"}`;
+			await assert.rejects(Coz.Verify(coz, key), /validateTimestamp/, `${field} ${t}`);
 		}
 	});
 
 	test(`Verify accepts valid ${field}`, async () => {
 		for (const t of valid) {
-			const coz = { pay: { alg: 'ES256', [field]: t }, sig };
+			const coz = `{"pay":{"alg":"ES256","${field}":${t}},"sig":"${sig}"}`;
 			assert.equal(await Coz.Verify(coz, key), false, `${field} ${t}`); // Bad sig, but no throw.
 		}
 	});
