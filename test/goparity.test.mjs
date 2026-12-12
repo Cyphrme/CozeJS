@@ -107,3 +107,22 @@ test('Meta uses Go wording when pay is missing or no alg is given', async () => 
 	await assert.rejects(Coz.Meta(`{"pay":{},"sig":"${sig}"}`), { message: 'Meta: pay.alg or alg parameter must be set' });
 	await assert.rejects(Coz.Meta(`{"pay":null,"sig":"${sig}"}`), { message: 'Meta: pay.alg or alg parameter must be set' });
 });
+
+test('MetaCozArray keeps only the Meta fields common to all cozies', async () => {
+	const tmb = 'cLj8vsYtMBwYkzoFVZHBZo6SNL8wSdCIjCKAwXNuhOk';
+	const c = (p, s = sig) => `{"pay":${p},"sig":"${s}"}`;
+	const a = c(`{"msg":"1","alg":"ES256","now":1670950149,"tmb":"${tmb}","typ":"cyphr.me/msg/create"}`);
+	const b = c(`{"msg":"2","alg":"ES256","now":1670950149,"tmb":"${tmb}","typ":"cyphr.me/msg/create"}`, tmb);
+	const common = { alg: 'ES256', now: 1670950149, tmb, typ: 'cyphr.me/msg/create', can: ['msg', 'alg', 'now', 'tmb', 'typ'] };
+	for (const [name, cozies, alg, want] of [
+		['issue #4', [a, b, c(`{"msg":"3","alg":"ES256","now":1670950149,"tmb":"${tmb}","typ":"cyphr.me/msg/create"}`, key.tmb)], undefined, common],
+		['differs', [a, c(`{"msg":"1","alg":"ES256","now":1,"typ":"other"}`)], undefined, { alg: 'ES256', sig }],
+		['same coz', [a, a], undefined, await Coz.Meta(a)],
+		['alg param', [c('{"msg":"1"}'), c('{"msg":"2"}')], 'ES256', { alg: 'ES256', can: ['msg'], sig }],
+		['empty', [], undefined, {}],
+	]) {
+		assert.deepEqual(await Coz.MetaCozArray(cozies, alg), want, name);
+	}
+	await assert.rejects(Coz.MetaCozArray([a, `{"sig":"${sig}"}`]), { message: 'Meta: missing pay' });
+	await assert.rejects(Coz.MetaCozArray(JSON.parse(a)), TypeError);
+});
