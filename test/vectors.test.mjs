@@ -1,5 +1,5 @@
-// Checks CozJS against the Go-generated vectors in test/vectors/vectors.json.
-// See test/vectors/gen for how they are made.
+// Checks CozJS against the Go-generated vectors in test/golden.json.
+// See test/gen for how they are made.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import * as Coz from '../join.js';
 
 globalThis.window ??= globalThis; // cryptokey.js uses window.crypto.
 
-const { vectors } = JSON.parse(readFileSync(new URL('./vectors/vectors.json', import.meta.url), 'utf8'));
+const { vectors } = JSON.parse(readFileSync(new URL('./golden.json', import.meta.url), 'utf8'));
 
 // WebCrypto digests only SHA-256/384/512, so vectors for algs hashing with
 // anything else (SHA-224, SHAKE256) or unknown to alg.js are skipped for now.
@@ -63,7 +63,7 @@ test('rejects v0.8 sig over pay instead of cad', async () => {
 	assert.equal(await Coz.Verify(JSON.stringify(coz), v.key), false);
 });
 
-const shared = JSON.parse(readFileSync(new URL('./vectors/coz_vectors.json', import.meta.url), 'utf8'));
+const shared = JSON.parse(readFileSync(new URL('./vectors.json', import.meta.url), 'utf8'));
 
 /**
 sharedOutcome runs shared case c and returns [outcome, absent], where outcome is

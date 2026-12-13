@@ -7,7 +7,7 @@ import * as Coz from '../noble/join_noble.js';
 
 globalThis.window ??= globalThis; // cryptokey.js uses window.crypto.
 
-const h = JSON.parse(readFileSync(new URL('./vectors/hashes.json', import.meta.url), 'utf8'));
+const h = JSON.parse(readFileSync(new URL('./hashes.json', import.meta.url), 'utf8'));
 // hex returns the bytes of a hex string.
 const hex = (s) => Uint8Array.from(s.match(/../g) ?? [], (b) => parseInt(b, 16));
 
