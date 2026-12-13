@@ -19,12 +19,19 @@ const golden = `{"pay":${pay},"sig":"${sig}"}`;
 // withMember returns the golden coz with member text added.
 const withMember = (m) => `{"pay":${pay},${m},"sig":"${sig}"}`;
 
-test('Verify and Meta reject a null coz member, as Go does', async () => {
-	for (const f of ['pay', 'key', 'can', 'cad', 'czd', 'sig']) {
+test('Verify and Meta reject a null pay, cad, czd, or sig, as Go does', async () => {
+	for (const f of ['pay', 'cad', 'czd', 'sig']) {
 		const m = { pay, sig: `"${sig}"`, [f]: 'null' };
 		const c = '{' + Object.entries(m).map(([k, v]) => `"${k}":${v}`).join(',') + '}';
 		await assert.rejects(Coz.Verify(c, key), { message: `Coz: ${f} must not be null.` });
 		await assert.rejects(Coz.Meta(c), { message: `Coz: ${f} must not be null.` });
+	}
+	// A null key or can reads as absent, like Go; a null key.prv, pub, or tmb is an error.
+	for (const f of ['key', 'can']) {
+		assert.equal(await Coz.Verify(withMember(`"${f}":null`), key), true);
+	}
+	for (const f of ['prv', 'pub', 'tmb']) {
+		await assert.rejects(Coz.Verify(withMember(`"key":{"${f}":null}`), key), { message: `Coz: key.${f} must be a b64ut string.` });
 	}
 });
 
