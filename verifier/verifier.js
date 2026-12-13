@@ -110,13 +110,18 @@ async function Verify() {
 			Meta(msg, key);
 			return;
 		}
-	} catch (e) { }
+	} catch (e) {
+		// Show why, e.g. a null coz member, instead of a bare invalid.
+		OutMsg.innerText = "❌ Invalid: " + e.message;
+	}
 	// Still show meta on Coz even if key is bad or signature failed.  Generate
 	// key with alg from select for contextual cozies (such as the empty coz).  
 	let AlgFromSelectKey = {
 		alg: AlgSelect.value
 	};
-	Meta(msg, AlgFromSelectKey);
+	try {
+		await Meta(msg, AlgFromSelectKey);
+	} catch (e) { } // No meta when Meta fails.
 }
 
 async function Sign() {
@@ -156,6 +161,15 @@ async function Sign() {
 	// An unlabeled pay is wrapped like on Verify.
 	if (LabelPay(InputMsg.value, coz) !== InputMsg.value) {
 		coz = { pay: coz };
+	}
+
+	// A JSON null coz member is invalid, as in Verify.  Parsed, null is still
+	// distinct from missing.
+	for (const f of ["pay", "cad", "czd", "sig"]) {
+		if (coz !== null && typeof coz === "object" && coz[f] === null) {
+			OutMsg.innerText = "❌ Error: Coz: " + f + " must not be null.";
+			return;
+		}
 	}
 
 	// Set the correct tmb if present in pay.  
