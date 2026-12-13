@@ -63,7 +63,7 @@ test('rejects v0.8 sig over pay instead of cad', async () => {
 	assert.equal(await Coz.Verify(JSON.stringify(coz), v.key), false);
 });
 
-const shared = JSON.parse(readFileSync(new URL('./vectors/cases.json', import.meta.url), 'utf8'));
+const shared = JSON.parse(readFileSync(new URL('./vectors/coz_vectors.json', import.meta.url), 'utf8'));
 
 /**
 sharedOutcome runs shared case c and returns [outcome, absent], where outcome is
