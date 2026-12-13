@@ -134,34 +134,41 @@ async function SignCozRaw(coz, cozKey, canon) {
 
 /**
 CheckMembers strictly unmarshals a raw coz string like Go's Coz.UnmarshalJSON.
-Besides strict JSON, it checks the types of key, can, cad, sig, and czd and
-runs Correct on key, but does not check pay. Returns the top level members.
+Besides strict JSON, it rejects incorrectly typed fields (including null) and
+runs Correct on key, but does not check the pay's contents. Returns the top
+level members.
 @param   {string}  text  Raw coz JSON.
 @returns {Map<string,string>}
 @throws  {Error}         On invalid input.
  */
 async function CheckMembers(text) {
 	const members = RawMembers(text); // Also rejects a non object coz.
+	// Standard fields, if present, must have the type Coz specifies.
+	for (const f of ["pay", "key", "can", "cad", "czd", "sig"]) {
+		if (members.get(f) === "null") {
+			throw new Error(`Coz: ${f} must not be null.`);
+		}
+	}
 	for (const f of ["cad", "sig", "czd"]) {
-		if (members.has(f) && members.get(f) !== "null") {
+		if (members.has(f)) {
 			const v = JSON.parse(members.get(f));
 			if (typeof v !== "string") {
-				throw new Error(`Coz: ${f} must be a b64ut string or null.`);
+				throw new Error(`Coz: ${f} must be a b64ut string.`);
 			}
 			B64ToUint8Array(v); // Throws unless canonical b64ut.
 		}
 	}
-	if (members.has("can") && members.get("can") !== "null") {
+	if (members.has("can")) {
 		const can = JSON.parse(members.get("can"));
 		// Go decodes a null element of []string as "".
 		if (!Array.isArray(can) || !can.every((e) => typeof e === "string" || e === null)) {
-			throw new Error("Coz: can must be an array of strings or null.");
+			throw new Error("Coz: can must be an array of strings.");
 		}
 	}
-	if (members.has("key") && members.get("key") !== "null") {
+	if (members.has("key")) {
 		const raw = members.get("key");
 		if (raw[0] !== "{") {
-			throw new Error("Coz: key must be an object or null.");
+			throw new Error("Coz: key must be an object.");
 		}
 		const km = RawMembers(raw);
 		const key = JSON.parse(raw);
@@ -193,23 +200,20 @@ async function CheckMembers(text) {
 
 /**
 CheckPay validates the raw pay of a coz like Go's Pay.unmarshal: pay must be
-an object or null, its standard fields must have the types Coz specifies, alg
-and tmb must not be empty, and now and rvk must be non-negative integers up to
-2^53 - 1. A null pay is an empty pay in Go.
+an object, its standard fields must have the types Coz specifies, alg and tmb
+must not be empty, and now and rvk must be non-negative integers up to
+2^53 - 1.
 @param   {string|undefined}  rawPay  Raw pay text, or undefined if missing.
 @param   {string}            name    Caller name for error messages.
-@returns {object}                    The parsed pay, {} for null.
+@returns {object}                    The parsed pay.
 @throws  {Error}                     On missing or invalid pay.
  */
 function CheckPay(rawPay, name) {
 	if (rawPay === undefined) {
 		throw new Error(`${name}: coz is missing pay.`);
 	}
-	if (rawPay === "null") {
-		return {};
-	}
 	if (rawPay[0] !== "{") {
-		throw new Error(`${name}: coz.pay must be an object or null.`);
+		throw new Error(`${name}: coz.pay must be an object.`);
 	}
 	const pay = JSON.parse(rawPay);
 	// Standard fields, if present, must have the type Coz specifies.
@@ -248,9 +252,8 @@ coz, with insignificant whitespace removed.  The digest is never taken from a
 parsed and re-serialized object, which would hide duplicate names and change
 number and key forms.  coz must be strictly valid JSON (see Parse), no
 duplicate names at any depth and no invalid UTF-8, and its members must have
-the types Coz specifies.  pay must be an object, or null which Go treats as an
-empty pay.  If set, pay.alg and pay.tmb must match with cozKey.  Missing sig
-returns false.
+the types Coz specifies.  pay must be an object.  If set, pay.alg and pay.tmb
+must match with cozKey.  Missing sig returns false.
 @param  {string}   coz          Raw coz JSON. e.g. `{"pay":{...},"sig":"..."}`
 @param  {Key}      cozKey       Public Coz key for verification.
 @return {boolean}
@@ -284,7 +287,7 @@ async function Verify(coz, cozKey) {
 	}
 
 	let sig = "";
-	if (members.has("sig") && members.get("sig") !== "null") {
+	if (members.has("sig")) {
 		sig = JSON.parse(members.get("sig"));
 	}
 	return VerifyPay(Compact(rawPay), cozKey, sig);
@@ -348,7 +351,7 @@ Meta calculates a Meta object with the fields [alg,now,tmb,typ,can,cad,sig,czd]
 derived from the raw coz JSON string.  Like Go's MetaWithAlg, cad is the digest
 of the compact raw `pay` as written, so it matches what Verify checks.  Meta
 always calculates `can` and `cad`, copies pay [alg,now,tmb,typ] if populated,
-and calculates `czd` if `sig` is set.  pay must be set, even if empty or null.
+and calculates `czd` if `sig` is set.  pay must be set, even if empty.
 Either pay.alg or parameter alg must be set.
 
 Errors when
@@ -356,7 +359,6 @@ Errors when
 2. Pay doesn't exist.
 3. No alg is given (both pay.alg and alg are empty).
 4. Pay.alg doesn't match parameter alg if both are set.
-5. pay is null, which has no canon.
 
 Meta does no cryptographic verification.
 @param  {string}   coz      Raw coz JSON.
@@ -401,18 +403,11 @@ async function Meta(coz, alg) {
 		meta.typ = pay.typ
 	}
 
-	// Go's Meta errors on a null pay here, after cad.
-	if (rawPay !== "null") {
-		// Raw names keep order of appearance, which integer like names lose in objects.
-		meta.can = [...RawMembers(rawPay).keys()];
-	}
+	// Raw names keep order of appearance, which integer like names lose in objects.
+	meta.can = [...RawMembers(rawPay).keys()];
 	meta.cad = await ArrayBufferTo64ut(await cadBuffer(Compact(rawPay), meta.alg));
-	// Go's Meta errors on a null pay here, after cad.
-	if (rawPay === "null") {
-		throw new Error("Canon: JSON value is not an object");
-	}
 	const rawSig = members.get("sig");
-	if (rawSig !== undefined && rawSig !== "null" && rawSig !== '""') {
+	if (rawSig !== undefined && rawSig !== '""') {
 		meta.sig = JSON.parse(rawSig);
 		meta.czd = await Can.CanonicalHash64({
 			cad: meta.cad,

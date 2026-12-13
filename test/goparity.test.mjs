@@ -1,4 +1,4 @@
-// Tests Go parity for null pay, raw Meta, and the coz members key, can, cad, and czd.
+// Tests Go parity for null coz members, raw Meta, and the coz members key, can, cad, and czd.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,17 +19,17 @@ const golden = `{"pay":${pay},"sig":"${sig}"}`;
 // withMember returns the golden coz with member text added.
 const withMember = (m) => `{"pay":${pay},${m},"sig":"${sig}"}`;
 
-test('null pay is an empty pay for Verify, as in Go', async () => {
-	assert.equal(await Coz.Verify(`{"pay":null,"sig":"${sig}"}`, key), false);
-	// Signed over the bytes "null".
-	const k = await Coz.NewKey('ES256');
-	const s = await Coz.SignPayRaw('null', k);
-	assert.equal(await Coz.Verify(`{"pay":null,"sig":"${s}"}`, k), true);
+test('Verify and Meta reject a null coz member, as Go does', async () => {
+	for (const f of ['pay', 'key', 'can', 'cad', 'czd', 'sig']) {
+		const m = { pay, sig: `"${sig}"`, [f]: 'null' };
+		const c = '{' + Object.entries(m).map(([k, v]) => `"${k}":${v}`).join(',') + '}';
+		await assert.rejects(Coz.Verify(c, key), { message: `Coz: ${f} must not be null.` });
+		await assert.rejects(Coz.Meta(c), { message: `Coz: ${f} must not be null.` });
+	}
 });
 
-test('Meta rejects an object and rejects null pay after cad, as Go does', async () => {
+test('Meta rejects an object, as Go does', async () => {
 	await assert.rejects(Coz.Meta(JSON.parse(golden)), TypeError);
-	await assert.rejects(Coz.Meta(`{"pay":null,"sig":"${sig}"}`, 'ES256'), /not an object/);
 });
 
 test('Meta takes the cad of the compact raw pay, matching Verify', async () => {
@@ -61,7 +61,7 @@ test('Verify and Meta check member types like Go Coz.UnmarshalJSON', async () =>
 		await assert.rejects(f(withMember('"key":{"alg":"ES256"}'), key), /not correct/);
 		await assert.rejects(f(withMember(`"key":{"alg":"ES256","pub":"${key.pub}","tmb":"AA"}`), key), /not correct/);
 		// Valid members, even a wrong cad or can, are ignored as in Go.
-		const ok = [withMember('"cad":"AA"'), withMember('"can":["zzz"]'), withMember('"can":[null]'), withMember('"key":null'),
+		const ok = [withMember('"cad":"AA"'), withMember('"can":["zzz"]'), withMember('"can":[null]'),
 			withMember(`"key":${JSON.stringify(key)}`), withMember('"CAD":5')];
 		for (const c of ok) {
 			await f(c, key);
@@ -104,8 +104,8 @@ test('Meta and Verify reject a null typ and a null or empty alg or tmb', async (
 	}
 });
 
-test('Meta allows a missing, null, or empty sig and returns cad without czd, like Go', async () => {
-	for (const c of [`{"pay":${pay}}`, `{"pay":${pay},"sig":null}`, `{"pay":${pay},"sig":""}`]) {
+test('Meta allows a missing or empty sig and returns cad without czd, like Go', async () => {
+	for (const c of [`{"pay":${pay}}`, `{"pay":${pay},"sig":""}`]) {
 		const meta = await Coz.Meta(c);
 		assert.equal(meta.cad, 'XzrXMGnY0QFwAKkr43Hh-Ku3yUS8NVE0BdzSlMLSuTU', c);
 		assert.ok(!('czd' in meta), c);
@@ -118,7 +118,6 @@ test('Meta uses Go wording when pay is missing or no alg is given', async () => 
 	await assert.rejects(Coz.Meta('{}', 'ES256'), { message: 'Meta: missing pay' });
 	await assert.rejects(Coz.Verify(`{"sig":"${sig}"}`, key), /missing pay/);
 	await assert.rejects(Coz.Meta(`{"pay":{},"sig":"${sig}"}`), { message: 'Meta: pay.alg or alg parameter must be set' });
-	await assert.rejects(Coz.Meta(`{"pay":null,"sig":"${sig}"}`), { message: 'Meta: pay.alg or alg parameter must be set' });
 });
 
 test('MetaCozArray keeps only the Meta fields common to all cozies', async () => {
