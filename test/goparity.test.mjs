@@ -64,17 +64,19 @@ test('Verify and Meta check member types like Go Coz.UnmarshalJSON', async () =>
 		await assert.rejects(f(withMember('"czd":"bogus"'), key));
 		await assert.rejects(f(withMember('"can":"x"'), key));
 		await assert.rejects(f(withMember('"can":[1]'), key));
+		await assert.rejects(f(withMember('"can":[null]'), key));
+		await assert.rejects(f(withMember('"cad":""'), key));
+		await assert.rejects(f(withMember('"czd":""'), key));
 		await assert.rejects(f(withMember('"key":5'), key));
 		await assert.rejects(f(withMember('"key":{"alg":"ES256"}'), key), /not correct/);
 		await assert.rejects(f(withMember(`"key":{"alg":"ES256","pub":"${key.pub}","tmb":"AA"}`), key), /not correct/);
-		// Valid members, even a wrong cad or can, are ignored as in Go.
-		const ok = [withMember('"cad":"AA"'), withMember('"can":["zzz"]'), withMember('"can":[null]'),
-			withMember(`"key":${JSON.stringify(key)}`), withMember('"CAD":5')];
+		// Valid members, even a can that doesn't match pay, are ignored as in Go.
+		const ok = [withMember('"can":["zzz"]'), withMember(`"key":${JSON.stringify(key)}`), withMember('"CAD":5')];
 		for (const c of ok) {
 			await f(c, key);
 		}
 	}
-	assert.equal(await Coz.Verify(withMember('"cad":"AA"'), key), true);
+	await assert.rejects(Coz.Verify(withMember('"cad":"AA"'), key), /cad does not match/);
 });
 
 test('Meta copies pay now and typ as written, even if "" or 0', async () => {
