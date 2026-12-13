@@ -7,7 +7,7 @@ import * as Coz from '../noble/join_noble.js';
 
 globalThis.window ??= globalThis; // cryptokey.js uses window.crypto.
 
-const { vectors } = JSON.parse(readFileSync(new URL('./vectors/vectors.json', import.meta.url), 'utf8'));
+const { vectors } = JSON.parse(readFileSync(new URL('./golden.json', import.meta.url), 'utf8'));
 const nobleAlgs = ['ES256k', 'Ed25519', 'Ed25519ph', 'Ed448', 'Ed448ph'];
 const nobleVectors = vectors.filter(v => nobleAlgs.includes(v.alg));
 

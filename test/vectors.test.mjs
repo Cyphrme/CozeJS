@@ -1,5 +1,5 @@
-// Checks CozJS against the Go-generated vectors in test/vectors/vectors.json.
-// See test/vectors/gen for how they are made.
+// Checks CozJS against the Go-generated vectors in test/golden.json.
+// See test/gen for how they are made.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import * as Coz from '../join.js';
 
 globalThis.window ??= globalThis; // cryptokey.js uses window.crypto.
 
-const { vectors } = JSON.parse(readFileSync(new URL('./vectors/vectors.json', import.meta.url), 'utf8'));
+const { vectors } = JSON.parse(readFileSync(new URL('./golden.json', import.meta.url), 'utf8'));
 
 // WebCrypto digests only SHA-256/384/512, so vectors for algs hashing with
 // anything else (SHA-224, SHAKE256) or unknown to alg.js are skipped for now.
@@ -62,3 +62,40 @@ test('rejects v0.8 sig over pay instead of cad', async () => {
 	const coz = { pay: v.coz.pay, sig: 'OJ4_timgp-wxpLF3hllrbe55wdjhzGOLgRYsGO1BmIMYbo4VKAdgZHnYyIU907ZTJkVr8B81A2K8U4nQA6ONEg' };
 	assert.equal(await Coz.Verify(JSON.stringify(coz), v.key), false);
 });
+
+const shared = JSON.parse(readFileSync(new URL('./vectors.json', import.meta.url), 'utf8'));
+
+/**
+sharedOutcome runs shared case c and returns [outcome, absent], where outcome is
+valid, invalid, error, ok, or skip for an alg this bundle doesn't support.
+@param   {object}  c  Case.
+@returns {Promise<[string, string[]|undefined]>}
+*/
+async function sharedOutcome(c) {
+	try {
+		Coz.SigImpl(c.key ? shared.keys[c.key].alg : 'ES256');
+		const raw = c.coz_b64ut === undefined ? c.coz :
+			new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(c.coz_b64ut, 'base64url'));
+		if (c.op === 'verify') {
+			return [await Coz.Verify(raw, shared.keys[c.key]) ? 'valid' : 'invalid'];
+		}
+		const meta = await Coz.Meta(raw);
+		return ['ok', ['czd', 'key', 'sig'].filter((n) => meta[n] === undefined)];
+	} catch (e) {
+		return [e.message.startsWith('unsupported alg') ? 'skip' : 'error'];
+	}
+}
+
+for (const c of shared.cases) {
+	test(`shared ${c.op} ${c.name}`, async (t) => {
+		const [got, absent] = await sharedOutcome(c);
+		if (got === 'skip') {
+			t.skip('alg is not supported by this bundle');
+			return;
+		}
+		assert.equal(got, c.want);
+		if (c.op === 'meta' && got === 'ok') {
+			assert.deepEqual(absent, c.absent);
+		}
+	});
+}

@@ -8,7 +8,7 @@ import * as Coz from '../join.js';
 
 globalThis.window ??= globalThis; // cryptokey.js uses window.crypto.
 
-const { vectors } = JSON.parse(readFileSync(new URL('./vectors/vectors.json', import.meta.url), 'utf8'));
+const { vectors } = JSON.parse(readFileSync(new URL('./golden.json', import.meta.url), 'utf8'));
 const nobleAlgs = ['ES256k', 'Ed25519', 'Ed25519ph', 'Ed448', 'Ed448ph'];
 const unsupported = /unsupported (alg|hash)/;
 
@@ -22,7 +22,7 @@ for (const v of vectors.filter(v => nobleAlgs.includes(v.alg))) {
 }
 
 // Core computes only the hashes SubtleCrypto does, and throws for the other Go hashes.
-const hashes = JSON.parse(readFileSync(new URL('./vectors/hashes.json', import.meta.url), 'utf8'));
+const hashes = JSON.parse(readFileSync(new URL('./hashes.json', import.meta.url), 'utf8'));
 for (const e of hashes.hashes) {
 	const subtle = ['SHA-256', 'SHA-384', 'SHA-512'].includes(e.alg);
 	test(`${e.alg} is ${subtle ? 'supported' : 'unsupported'} without the noble bundle`, async () => {
