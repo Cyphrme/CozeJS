@@ -135,8 +135,8 @@ async function SignCozRaw(coz, cozKey, canon) {
 /**
 CheckMembers strictly unmarshals a raw coz string like Go's Coz.UnmarshalJSON.
 Besides strict JSON, it rejects incorrectly typed fields (including null) and
-runs Correct on key, but does not check the pay's contents. Returns the top
-level members.
+runs Correct on key, but does not check the pay's contents. A null key or can
+reads as absent, like Go. Returns the top level members.
 @param   {string}  text  Raw coz JSON.
 @returns {Map<string,string>}
 @throws  {Error}         On invalid input.
@@ -144,7 +144,8 @@ level members.
 async function CheckMembers(text) {
 	const members = RawMembers(text); // Also rejects a non object coz.
 	// Standard fields, if present, must have the type Coz specifies.
-	for (const f of ["pay", "key", "can", "cad", "czd", "sig"]) {
+	// A null key or can reads as absent, like Go, where json/v2 sets them to nil.
+	for (const f of ["pay", "cad", "czd", "sig"]) {
 		if (members.get(f) === "null") {
 			throw new Error(`Coz: ${f} must not be null.`);
 		}
@@ -158,14 +159,14 @@ async function CheckMembers(text) {
 			B64ToUint8Array(v); // Throws unless canonical b64ut.
 		}
 	}
-	if (members.has("can")) {
+	if (members.has("can") && members.get("can") !== "null") {
 		const can = JSON.parse(members.get("can"));
 		// Go decodes a null element of []string as "".
 		if (!Array.isArray(can) || !can.every((e) => typeof e === "string" || e === null)) {
 			throw new Error("Coz: can must be an array of strings.");
 		}
 	}
-	if (members.has("key")) {
+	if (members.has("key") && members.get("key") !== "null") {
 		const raw = members.get("key");
 		if (raw[0] !== "{") {
 			throw new Error("Coz: key must be an object.");
@@ -178,9 +179,13 @@ async function CheckMembers(text) {
 			}
 		}
 		for (const f of ["prv", "pub", "tmb"]) {
-			if (km.has(f) && km.get(f) !== "null") {
+			// Standard fields, if present, must have the type Coz specifies.
+			if (km.get(f) === "null") {
+				throw new Error(`Coz: key.${f} must be a b64ut string.`);
+			}
+			if (km.has(f)) {
 				if (typeof key[f] !== "string") {
-					throw new Error(`Coz: key.${f} must be a b64ut string or null.`);
+					throw new Error(`Coz: key.${f} must be a b64ut string.`);
 				}
 				B64ToUint8Array(key[f]);
 			}
