@@ -134,16 +134,16 @@ async function SignCozRaw(coz, cozKey, canon) {
 
 /**
 CheckMembers strictly unmarshals a raw coz string like Go's Coz.UnmarshalJSON.
-Besides strict JSON, it rejects a null pay, key, can, cad, sig, or czd, checks
-their types and runs Correct on key, but does not check the pay's contents.
-Returns the top level members.
+Besides strict JSON, it rejects incorrectly typed fields (including null) and
+runs Correct on key, but does not check the pay's contents. Returns the top
+level members.
 @param   {string}  text  Raw coz JSON.
 @returns {Map<string,string>}
 @throws  {Error}         On invalid input.
  */
 async function CheckMembers(text) {
 	const members = RawMembers(text); // Also rejects a non object coz.
-	// Standard fields are strictly typed, so null is an error and not absent.
+	// Standard fields, if present, must have the type Coz specifies.
 	for (const f of ["pay", "key", "can", "cad", "czd", "sig"]) {
 		if (members.get(f) === "null") {
 			throw new Error(`Coz: ${f} must not be null.`);
