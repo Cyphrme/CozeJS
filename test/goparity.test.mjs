@@ -23,8 +23,8 @@ test('Verify and Meta reject a null pay, key, can, cad, czd, or sig, as Go does'
 	for (const f of ['pay', 'cad', 'czd', 'sig']) {
 		const m = { pay, sig: `"${sig}"`, [f]: 'null' };
 		const c = '{' + Object.entries(m).map(([k, v]) => `"${k}":${v}`).join(',') + '}';
-		await assert.rejects(Coz.Verify(c, key), { message: `Coz: ${f} must not be null.` });
-		await assert.rejects(Coz.Meta(c), { message: `Coz: ${f} must not be null.` });
+		await assert.rejects(Coz.Verify(c, key), { message: `Coz: ${f} must not be null` });
+		await assert.rejects(Coz.Meta(c), { message: `Coz: ${f} must not be null` });
 	}
 	// A null key or can errors, like Go; so does a null key.prv, pub, or tmb.
 	for (const m of ['"key":null', '"can":null']) {
@@ -32,7 +32,7 @@ test('Verify and Meta reject a null pay, key, can, cad, czd, or sig, as Go does'
 		await assert.rejects(Coz.Meta(withMember(m)));
 	}
 	for (const f of ['prv', 'pub', 'tmb']) {
-		await assert.rejects(Coz.Verify(withMember(`"key":{"${f}":null}`), key), { message: `Coz: key.${f} must be a b64ut string.` });
+		await assert.rejects(Coz.Verify(withMember(`"key":{"${f}":null}`), key), { message: `Coz: key.${f} must be a b64ut string` });
 	}
 });
 
@@ -82,7 +82,7 @@ test('Verify and Meta check member types like Go Coz.UnmarshalJSON', async () =>
 			await f(c, key);
 		}
 	}
-	await assert.rejects(Coz.Verify(withMember('"cad":"AA"'), key), /cad does not match/);
+	await assert.rejects(Coz.Verify(withMember('"cad":"AA"'), key), /cad .* does not match/);
 });
 
 test('Meta copies pay now and typ as written, even if "" or 0', async () => {

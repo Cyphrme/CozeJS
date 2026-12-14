@@ -112,7 +112,7 @@ test('a changed pub or tmb is never checked against a stale thumbprint', async (
 	assert.equal(await Coz.Verify(cozA, key), true); // Cached.
 
 	key.pub = b.pub; // Same object, now b's key.
-	await assert.rejects(Coz.Verify(cozA, key), /tmb mismatch/); // pay.tmb is a's.
+	await assert.rejects(Coz.Verify(cozA, key), /do not match/); // pay.tmb is a's.
 	assert.equal(await Coz.Verify(cozB, key), true);
 
 	key.tmb = a.tmb; // Claims a's thumbprint with b's pub.
