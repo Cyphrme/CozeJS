@@ -135,9 +135,10 @@ async function SignCozRaw(coz, cozKey, canon) {
 /**
 CheckMembers strictly unmarshals a raw coz string like Go's Coz.UnmarshalJSON.
 Besides strict JSON, it rejects incorrectly typed fields (including null and
-null elements of can), an empty cad or czd, and runs Correct on key, but does
-not check the pay's contents. A null key or can
-reads as absent, like Go. Returns the top level members.
+null elements of can), a null key or can, and an empty can, cad, or czd. Empty
+is not omitted: "cad":"" errors, while no cad is fine, and likewise for czd.
+Runs Correct on key but does not check the pay's contents. Returns the top
+level members.
 @param   {string}  text  Raw coz JSON.
 @returns {Map<string,string>}
 @throws  {Error}         On invalid input.
@@ -145,8 +146,7 @@ reads as absent, like Go. Returns the top level members.
 async function CheckMembers(text) {
 	const members = RawMembers(text); // Also rejects a non object coz.
 	// Standard fields, if present, must have the type Coz specifies.
-	// A null key or can reads as absent, like Go, where json/v2 sets them to nil.
-	for (const f of ["pay", "cad", "czd", "sig"]) {
+	for (const f of ["pay", "key", "can", "cad", "czd", "sig"]) {
 		if (members.get(f) === "null") {
 			throw new Error(`Coz: ${f} must not be null.`);
 		}
@@ -163,13 +163,16 @@ async function CheckMembers(text) {
 			}
 		}
 	}
-	if (members.has("can") && members.get("can") !== "null") {
+	if (members.has("can")) {
 		const can = JSON.parse(members.get("can"));
 		if (!Array.isArray(can) || !can.every((e) => typeof e === "string")) {
 			throw new Error("Coz: can must be an array of strings.");
 		}
+		if (can.length === 0) {
+			throw new Error("Coz: can must not be empty.");
+		}
 	}
-	if (members.has("key") && members.get("key") !== "null") {
+	if (members.has("key")) {
 		const raw = members.get("key");
 		if (raw[0] !== "{") {
 			throw new Error("Coz: key must be an object.");
