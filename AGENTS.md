@@ -36,8 +36,8 @@ they include changes.
   server and open it.
 
 ## Test vectors
-`test/vectors.json` is an identical copy of Coz's `test/vectors.json`. Never
-edit it here. Regenerate it with `cd test/gen && go run .`, which copies it
+`test/vectors.json` and `test/errors.json` are identical copies of Coz's. Never
+edit them here. Regenerate it with `cd test/gen && go run .`, which copies it
 from the Coz version pinned in `test/gen/go.mod` and also rewrites
 `test/golden.json`. Don't commit `golden.json` changes, since the ECDSA
 signatures in it are random. Bump the pin only when asked.

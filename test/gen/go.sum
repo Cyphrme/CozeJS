@@ -4,6 +4,10 @@ github.com/cloudflare/circl v1.6.5 h1:O64F26HEqNhznd/hrC5KZXVKYuKM2rx4deZDTc4ihQ
 github.com/cloudflare/circl v1.6.5/go.mod h1:h5LNyxAc5nTue9DS5jT+48en2PSDYt3zdGnz5OstK6c=
 github.com/cyphrme/coz v1.0.3-rc.2.0.20261214055823-6a4a12971731 h1:HIx65YZ/VvWsczF3HCYWSLG4Y3RFhuk/oDQv0hvlW8o=
 github.com/cyphrme/coz v1.0.3-rc.2.0.20261214055823-6a4a12971731/go.mod h1:xeLPELgpv8r0zelP398OtiJUCE6N6P2TH/mOFYHLTEc=
+github.com/cyphrme/coz v1.0.3-rc.2.0.20261214190648-6b24b01e6211 h1:8dRnFHjazwONPn21tNXxy18z9BnecDL1vVtkbGpTDOA=
+github.com/cyphrme/coz v1.0.3-rc.2.0.20261214190648-6b24b01e6211/go.mod h1:2bltuqCHoAQjhzbE1rbfpRRoTNpu1psF5V10MkHNQK0=
+github.com/cyphrme/coz v1.0.3-rc.2.0.20261214193159-65a49a22ccdc h1:6GBKaXM8V6f8L9W3bhiLpxbsdmFv7iJtcQo2ABBhFJU=
+github.com/cyphrme/coz v1.0.3-rc.2.0.20261214193159-65a49a22ccdc/go.mod h1:2bltuqCHoAQjhzbE1rbfpRRoTNpu1psF5V10MkHNQK0=
 github.com/decred/dcrd/crypto/blake256 v1.1.0 h1:zPMNGQCm0g4QTY27fOCorQW7EryeQ/U0x++OzVrdms8=
 github.com/decred/dcrd/crypto/blake256 v1.1.0/go.mod h1:2OfgNZ5wDpcsFmHmCK5gZTPcCXqlm2ArzUIkw9czNJo=
 github.com/decred/dcrd/dcrec/secp256k1/v4 v4.4.1 h1:5RVFMOWjMyRy8cARdy79nAmgYw3hK/4HUq48LQ6Wwqo=
