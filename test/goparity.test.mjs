@@ -152,11 +152,21 @@ test('MetaCozArray keeps only the Meta fields common to all cozies', async () =>
 	await assert.rejects(Coz.MetaCozArray(JSON.parse(a)), TypeError);
 });
 
-test('SignPayRaw rejects a null pay, as Go does', async () => {
+test('SignPayRaw rejects a non-object pay and a revoked key, as Go does', async () => {
 	const k = await Coz.NewKey('ES256');
 	for (const p of ['null', ' null ']) {
 		await assert.rejects(Coz.SignPayRaw(p, k), { message: 'Coz: pay must not be null' });
 	}
+	for (const p of ['[]', '[1]', '"a"', '5', 'true', '']) {
+		await assert.rejects(Coz.SignPayRaw(p, k), { message: 'Coz: pay must be an object' });
+	}
+	await Coz.Revoke(k);
+	for (const f of [() => Coz.SignPayRaw('{}', k), () => Coz.Sign({ pay: {} }, k),
+		() => Coz.SignCozRaw({ pay: {} }, k)]) {
+		await assert.rejects(f(), { message: 'Coz: key is revoked' });
+	}
+	assert.equal(await Coz.Verify(JSON.stringify(await Coz.Revoke(k)), k), true); // Re-revoke.
+	assert.equal(await Coz.Valid(k), true);
 });
 
 test('Revoke sets now equal to rvk, as Go does', async () => {

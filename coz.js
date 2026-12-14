@@ -63,7 +63,7 @@ disallowed in Javascript. Verify takes the raw coz string instead.
  */
 async function Sign(coz, cozKey, canon) {
 	if (CZK.IsRevoked(cozKey)) {
-		throw new Error("Sign: Cannot sign with revoked key");
+		throw new Error("Coz: key is revoked");
 	}
 
 	coz.pay.alg = cozKey.alg;
@@ -83,15 +83,23 @@ async function Sign(coz, cozKey, canon) {
 /**
 SignPayRaw signs message with private Coz key and returns b64ut sig.
 The signed message is cad, the digest of pay, so ECDSA signs H(cad) as in Coz 1.0.
-@param   {Pay}       pay      ay. e.g. `{"alg"...}` May also be any message.  
+@param   {Pay}       pay      Raw pay, a JSON object. e.g. `{"alg"...}`
 @param   {Key}       cozKey
 @returns {Sig}
 @throws  {error}     Error, SyntaxError, DOMException, TypeError
-@throws  {Error}     Fails if pay is null, like Go.
+@throws  {Error}     Fails if the key is revoked or pay is not an object,
+                     like Go.
  */
 async function SignPayRaw(pay, cozKey) {
-	if (pay.trim() === "null") { // Like Go, a null pay is not a pay.
+	if (CZK.IsRevoked(cozKey)) { // Like Go, a revoked key must not sign.
+		throw new Error("Coz: key is revoked");
+	}
+	const p = pay.trim();
+	if (p === "null") { // Like Go, a null pay is not a pay.
 		throw new Error("Coz: pay must not be null");
+	}
+	if (p[0] !== "{") { // Like Go, pay must be an object.
+		throw new Error("Coz: pay must be an object");
 	}
 	const impl = SigImpl(cozKey.alg);
 	if (impl !== null) {
@@ -118,7 +126,7 @@ canonicalize pay before signing.
  */
 async function SignCozRaw(coz, cozKey, canon) {
 	if (CZK.IsRevoked(cozKey)) {
-		throw new Error("SignCozRaw: Cannot sign with revoked key");
+		throw new Error("Coz: key is revoked");
 	}
 	if (!isEmpty(coz.pay.alg) && coz.pay.alg !== cozKey.alg) {
 		throw new Error(`SignCozRaw: key.alg "${cozKey.alg}" and pay.alg "${coz.pay.alg}" do not match`);

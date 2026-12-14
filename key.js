@@ -7,7 +7,7 @@ import {
 	B64ToUint8Array,
 	ArrayBufferTo64ut,
 } from './coz.js';
-import { SigImpl } from './algimpl.js';
+import { SigImpl, Digest } from './algimpl.js';
 
 export {
 	NewKey,
@@ -93,7 +93,7 @@ async function Valid(privateCozKey) {
 	try {
 		let Coz = await import('./coz.js');
 		let msg = `7AtyaCHO2BAG06z0W1tOQlZFWbhxGgqej4k9-HWP3DE-zshRbrE-69DIfgY704_FDYez7h_rEI1WQVKhv5Hd5Q`;
-		let sig = await Coz.SignPayRaw(msg, privateCozKey);
+		let sig = await testSign(msg, privateCozKey);
 		return Coz.VerifyPay(msg, privateCozKey, sig);
 	} catch (e) {
 		//console.debug("Valid error: " + e);
@@ -205,7 +205,7 @@ async function Consistent(ck) {
 		let Coz = await import('./coz.js');
 		let result;
 		if (impl !== null) {
-			const sig = await Coz.SignPayRaw("Test Signing", ck);
+			const sig = await testSign("Test Signing", ck);
 			result = await Coz.VerifyPay("Test Signing", ck, sig);
 		} else {
 			let cryptoKey = await CTK.CryptoKey.FromCozKey(ck);
@@ -377,4 +377,24 @@ function IsRevoked(cozKey) {
 		return true;
 	}
 	return false;
+}
+
+
+/**
+testSign signs any message with a private Coz key and returns b64ut sig, as
+SignPayRaw does, but without checking the key or the message.  Valid and
+Consistent use it to test-sign, as Go's low-level Key.Sign signs even with a
+revoked key.
+@param   {string}    msg      Message to sign.
+@param   {Key}       cozKey
+@returns {Sig}
+ */
+async function testSign(msg, cozKey) {
+	const Coz = await import('./coz.js');
+	const cad = await Digest(Enum.HashAlg(cozKey.alg), await Coz.SToArrayBuffer(msg));
+	const impl = SigImpl(cozKey.alg);
+	if (impl !== null) {
+		return ArrayBufferTo64ut(impl.Sign(B64ToUint8Array(cozKey.prv), new Uint8Array(cad)));
+	}
+	return CTK.CryptoKey.SignBufferB64(await CTK.CryptoKey.FromCozKey(cozKey), cad);
 }
