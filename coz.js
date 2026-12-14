@@ -87,8 +87,12 @@ The signed message is cad, the digest of pay, so ECDSA signs H(cad) as in Coz 1.
 @param   {Key}       cozKey
 @returns {Sig}
 @throws  {error}     Error, SyntaxError, DOMException, TypeError
+@throws  {Error}     Fails if pay is null, like Go.
  */
 async function SignPayRaw(pay, cozKey) {
+	if (pay.trim() === "null") { // Like Go, a null pay is not a pay.
+		throw new Error("Coz: pay must not be null");
+	}
 	const impl = SigImpl(cozKey.alg);
 	if (impl !== null) {
 		const cad = new Uint8Array(await cadBuffer(pay, cozKey.alg));

@@ -352,7 +352,12 @@ async function Revoke(cozKey, msg) {
 	// key.rvk and then set back afterward, otherwise set key with new revoke.
 	let prevRvk = cozKey.rvk;
 	delete cozKey.rvk;
-	coz = await Coz.Sign(coz, cozKey);
+	// Set alg, tmb, and now as Sign does, but now is rvk, so the two are equal.
+	// Sign would set now again, and it could differ from rvk by a second.
+	coz.pay.alg = cozKey.alg;
+	coz.pay.tmb = await Thumbprint(cozKey);
+	coz.pay.now = coz.pay.rvk;
+	coz = await Coz.SignCozRaw(coz, cozKey);
 	if (prevRvk !== undefined) {
 		cozKey.rvk = prevRvk;
 	} else {

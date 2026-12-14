@@ -151,3 +151,18 @@ test('MetaCozArray keeps only the Meta fields common to all cozies', async () =>
 	await assert.rejects(Coz.MetaCozArray([a, `{"sig":"${sig}"}`]), { message: 'Meta: missing pay' });
 	await assert.rejects(Coz.MetaCozArray(JSON.parse(a)), TypeError);
 });
+
+test('SignPayRaw rejects a null pay, as Go does', async () => {
+	const k = await Coz.NewKey('ES256');
+	for (const p of ['null', ' null ']) {
+		await assert.rejects(Coz.SignPayRaw(p, k), { message: 'Coz: pay must not be null' });
+	}
+});
+
+test('Revoke sets now equal to rvk, as Go does', async () => {
+	const k = await Coz.NewKey('ES256');
+	const r = await Coz.Revoke(k);
+	assert.equal(r.pay.now, r.pay.rvk);
+	assert.equal(k.rvk, r.pay.rvk);
+	assert.equal(await Coz.Verify(JSON.stringify(r), k), true);
+});
