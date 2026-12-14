@@ -134,8 +134,6 @@ Then go to `https://localhost:8082`.
 	before signing while Go's ECDSA expects a digest to sign. This means that in
 	Javascript messages must be passed for signing, while in Go only a digest is
 	needed.
-- `SignPayRaw` rejects a null pay, like Go. Unlike Go, it still signs other
-	non-object pays, such as an array, as raw messages.
 
 ## Optional noble bundle
 `noble/coz_noble.min.js` is a drop in replacement for `coz.min.js` that adds
