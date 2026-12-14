@@ -65,3 +65,27 @@ test('Consistent rejects a pub that does not match prv', async () => {
 		assert.equal(await Coz.Consistent({ alg: alg, prv: v.key.prv, pub: other.pub }), false, alg);
 	}
 });
+
+// Tests that Ed25519ph follows the same cofactored ZIP-215 rules as Ed25519,
+// like Go Coz.  A and R are the identity or the order-2 point, so the
+// cofactored equation holds.  Only "low-order" fails the cofactorless check.
+test('Ed25519ph ZIP-215 rules', async () => {
+	const hex = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
+	const id = hex('01' + '00'.repeat(31));
+	const idNC = hex('ee' + 'ff'.repeat(30) + '7f'); // non-canonical identity
+	const order2 = hex('ec' + 'ff'.repeat(30) + '7f');
+	const zero = new Uint8Array(32);
+	const L = hex('edd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010');
+	const b64 = Coz.ArrayBufferTo64ut;
+	const rows = [
+		['low-order', id, order2, zero, true],
+		['S=0', id, id, zero, true],
+		['non-canonical A', idNC, id, zero, true],
+		['non-canonical R', id, idNC, zero, true],
+		['S=L', id, id, L, false],
+	];
+	for (const [name, A, R, S, want] of rows) {
+		const sig = b64(new Uint8Array([...R, ...S]));
+		assert.equal(await Coz.VerifyPay('coze', { alg: 'Ed25519ph', pub: b64(A) }, sig), want, name);
+	}
+});

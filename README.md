@@ -191,7 +191,7 @@ deterministically, so signatures match Go byte for byte:
 
 - ES256k signs SHA-256(`cad`) with low-S and rejects high-S.
 - Ed25519 verifies with ZIP-215 rules (as Go's ed25519consensus).
-- Ed25519ph verifies like Go's crypto/ed25519 (cofactorless, exact R bytes).
+- Ed25519ph verifies with ZIP-215 rules, like Ed25519 and Go Coz.
 - Ed448 and Ed448ph verify cofactored, reject S >= L and non-canonical points,
 	and allow low-order points, as Go Coz does.  They hash with 64 byte SHAKE256.
 
