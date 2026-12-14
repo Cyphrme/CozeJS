@@ -3,8 +3,8 @@
 //
 // Run from this directory: go run .
 //
-// It also copies Coz's test/vectors.json, the shared conformance cases,
-// verbatim to test/vectors.json.
+// It also copies Coz's test/vectors.json, the shared conformance cases, and
+// test/errors.json, the error codes, verbatim to test/.
 //
 // Golden cozies are copied from the Go tests and README and are verified here
 // before writing.  Other vectors are signed with fixed test keys.  ECDSA
@@ -93,9 +93,11 @@ func main() {
 
 	mod, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/cyphrme/coz").Output()
 	must(err)
-	cases, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(mod)), "test", "vectors.json"))
-	must(err)
-	must(os.WriteFile("../vectors.json", cases, 0o644))
+	for _, name := range []string{"vectors.json", "errors.json"} {
+		b, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(mod)), "test", name))
+		must(err)
+		must(os.WriteFile("../"+name, b, 0o644))
+	}
 }
 
 // makeVector verifies coz with k and returns its vector with Go's tmb, can,

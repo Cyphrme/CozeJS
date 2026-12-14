@@ -63,6 +63,12 @@ test('rejects v0.8 sig over pay instead of cad', async () => {
 	assert.equal(await Coz.Verify(JSON.stringify(coz), v.key), false);
 });
 
+test('error codes match Go Coz', () => {
+	const { codes } = JSON.parse(readFileSync(new URL('./errors.json', import.meta.url), 'utf8'));
+	assert.deepEqual(Coz.Codes, codes.map((c) => c.code));
+	assert.deepEqual(Coz.CodeMessages, Object.fromEntries(codes.map((c) => [c.code, c.message])));
+});
+
 const shared = JSON.parse(readFileSync(new URL('./vectors.json', import.meta.url), 'utf8'));
 
 /**
