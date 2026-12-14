@@ -1,5 +1,6 @@
 "use strict";
 
+import { CozError } from './errors.js';
 import * as Can from './canon.js'; // import as "Can".
 import * as Enum from './alg.js';
 import {
@@ -14,6 +15,7 @@ export {
 	Thumbprint,
 	Valid,
 	Consistent,
+	CheckConsistent,
 	Revoke,
 	IsRevoked,
 
@@ -68,14 +70,14 @@ import * as CTK from './cryptokey.js';
 Thumbprint calculates a thumbprint from the given Coz key.
 @param  {Key}    cozKey  Coz key with `alg` and `pub` minimally populated.
 @returns {B64}   Thumbprint
-@throws  {error}
+@throws  {CozError}  If pub is missing or invalid.
  */
 async function Thumbprint(cozKey) {
 	if (isEmpty(cozKey.pub)) {
-		throw new Error("Thumbprint: Coz key pub must be set.");
+		throw new CozError("KEY", "Thumbprint: Coz key pub must be set.");
 	}
 	if (!pubOnCurve(cozKey)) {
-		throw new Error("Thumbprint: Coz key pub is not a point on the curve.");
+		throw new CozError("KEY", "Thumbprint: Coz key pub is not a point on the curve.");
 	}
 	return Can.CanonicalHash64(cozKey, Enum.HashAlg(cozKey.alg), KeyCanon);
 }
@@ -120,16 +122,36 @@ Consistent:
 the key by verifying a generated signature.
 @param   {Key}     ck
 @returns {boolean}
+@throws  {error}   Unsupported alg.
  */
 async function Consistent(ck) {
-	if (typeof ck !== "object") {
-		console.error("Consistent: CozKey must be passed in as an object.");
+	try {
+		await CheckConsistent(ck);
+	} catch (e) {
+		if (!(e instanceof CozError) || e.code === "UNKNOWN_ALG") {
+			throw e;
+		}
+		console.error(e.message);
 		return false;
+	}
+	return true;
+};
+
+/**
+CheckConsistent does the checks of Consistent, but throws a CozError, KEY,
+KEY_INCONSISTENT, or TMB_MISMATCH, instead of returning false. It is Go's
+Key.Consistent, which returns the error. A JS-only extra.
+@param   {Key}     ck
+@returns {void}
+@throws  {error}   CozError if inconsistent, or on an unsupported alg.
+ */
+async function CheckConsistent(ck) {
+	if (typeof ck !== "object") {
+		throw new CozError("KEY", "Consistent: CozKey must be passed in as an object.");
 	}
 
 	if (isEmpty(ck.alg)) {
-		console.error("Consistent: Alg must be set");
-		return false;
+		throw new CozError("KEY", "Consistent: Alg must be set");
 	}
 
 	let p = Enum.Params(ck.alg);
@@ -139,17 +161,15 @@ async function Consistent(ck) {
 	let isPrvEmpty = isEmpty(ck.prv);
 
 	if (isTmbEmpty && isPubEmpty && isPrvEmpty) {
-		console.error("Consistent: At least one of [pub, tmb, prv] must be set");
-		return false;
+		throw new CozError("KEY", "Consistent: At least one of [pub, tmb, prv] must be set");
 	}
 
 	// tmb only key
 	if (isPubEmpty && isPrvEmpty) {
 		if (isTmbEmpty || ck.tmb.length !== p.HashSizeB64) {
-			console.error("Consistent: Incorrect `tmb` size: ", ck.tmb.length);
-			return false;
+			throw new CozError("KEY", "Consistent: Incorrect `tmb` size: " + ck.tmb?.length);
 		}
-		return true;
+		return;
 	}
 
 	// A registered implementation can compute pub from prv, so compare it.
@@ -159,12 +179,10 @@ async function Consistent(ck) {
 		try {
 			pub = ArrayBufferTo64ut(impl.Pub(B64ToUint8Array(ck.prv)));
 		} catch (e) {
-			console.error("Consistent: invalid prv.");
-			return false;
+			throw new CozError("KEY_INCONSISTENT", "Consistent: invalid prv.");
 		}
 		if (!isPubEmpty && ck.pub !== pub) {
-			console.error("Consistent: pub does not match prv.");
-			return false;
+			throw new CozError("KEY_INCONSISTENT", "Consistent: pub does not match prv.");
 		}
 		ck = { ...ck, pub: pub };
 		isPubEmpty = false;
@@ -172,13 +190,11 @@ async function Consistent(ck) {
 
 	// prv is not set
 	if (!isPubEmpty && ck.pub.length !== p.PubSizeB64) {
-		console.error("Consistent: Incorrect pub size: ", ck.pub.length);
-		return false;
+		throw new CozError("KEY", "Consistent: Incorrect pub size: " + ck.pub.length);
 	}
 	// ECDSA pub must be a valid point.
 	if (!isPubEmpty && !pubOnCurve(ck)) {
-		console.error("Consistent: pub is not a point on the curve.");
-		return false;
+		throw new CozError("KEY", "Consistent: pub is not a point on the curve.");
 	}
 
 	// We currently do not support recalculating `pub`, as subtle does not provide
@@ -190,15 +206,6 @@ async function Consistent(ck) {
 	// If prv and (pub and/or tmb) is given, recompute from prv and compare:
 	// let pub = RecalcX(ck);
 
-	// If tmb is set, recompute and compare.
-	if (!isTmbEmpty && !isPubEmpty) {
-		let t = await Thumbprint(ck);
-		if (ck.tmb !== t) {
-			console.error("Consistent: Incorrect given `tmb`: ", ck.tmb);
-			return false;
-		}
-	}
-
 	// If private key, validate by signing and verifying.
 	// `pub` must also be populated, for cryptokey, since we do not have RecalcX().
 	if (!isPrvEmpty && !isPubEmpty) {
@@ -208,20 +215,30 @@ async function Consistent(ck) {
 			const sig = await testSign("Test Signing", ck);
 			result = await Coz.VerifyPay("Test Signing", ck, sig);
 		} else {
-			let cryptoKey = await CTK.CryptoKey.FromCozKey(ck);
-			let mldBuffer = await Coz.SToArrayBuffer("Test Signing")
-			let sig = await CTK.CryptoKey.SignBuffer(cryptoKey, mldBuffer);
-			let pubKey = await CTK.CryptoKey.FromCozKey(ck, true);
-			result = await CTK.CryptoKey.VerifyArrayBuffer(ck.alg, pubKey, mldBuffer, sig);
+			try {
+				let cryptoKey = await CTK.CryptoKey.FromCozKey(ck);
+				let mldBuffer = await Coz.SToArrayBuffer("Test Signing")
+				let sig = await CTK.CryptoKey.SignBuffer(cryptoKey, mldBuffer);
+				let pubKey = await CTK.CryptoKey.FromCozKey(ck, true);
+				result = await CTK.CryptoKey.VerifyArrayBuffer(ck.alg, pubKey, mldBuffer, sig);
+			} catch (e) { // SubtleCrypto refuses to import a pub that is not prv's.
+				result = false;
+			}
 		}
 
 		if (!result) {
-			console.error("Consistent: private key invalid.");
-			return false;
+			throw new CozError("KEY_INCONSISTENT", "Consistent: private key invalid.");
 		}
 	}
 
-	return true;
+	// Like Go, tmb is checked after prv, so a wrong pub is KEY_INCONSISTENT.
+	// If tmb is set, recompute and compare.
+	if (!isTmbEmpty && !isPubEmpty) {
+		let t = await Thumbprint(ck);
+		if (ck.tmb !== t) {
+			throw new CozError("TMB_MISMATCH", "Consistent: Incorrect given `tmb`: " + ck.tmb);
+		}
+	}
 };
 
 
@@ -324,11 +341,11 @@ Revoke generates a self revoke message and sets the input key as revoked.
 @param   {Key}       cozKey  Private Coz key.
 @param   {string}    [msg]   Optional, human readable non programmatic reason for revoking the key.
 @returns {Coz}               Signed revoke Coz.
-@throws  {error}             Fails if cryptoKeyPrivate is nil or invalid.
+@throws  {CozError}          Fails if cryptoKeyPrivate is nil or invalid.
  */
 async function Revoke(cozKey, msg) {
 	if (isEmpty(cozKey)) {
-		throw new Error("CozKey.Revoke: Private key not set.  Cannot sign message");
+		throw new CozError("KEY", "CozKey.Revoke: Private key not set.  Cannot sign message");
 	}
 
 	let Coz = await import('./coz.js');
@@ -344,7 +361,7 @@ async function Revoke(cozKey, msg) {
 	if (Coz.RVK_MAX_SIZE > 0) {
 		let paySize = JSON.stringify(coz.pay).length;
 		if (paySize > Coz.RVK_MAX_SIZE) {
-			throw new Error(`Revoke: revoke message size ${paySize} exceeds RVK_MAX_SIZE ${Coz.RVK_MAX_SIZE}`);
+			throw new CozError("REVOKE_SIZE", `Revoke: revoke message size ${paySize} exceeds RVK_MAX_SIZE ${Coz.RVK_MAX_SIZE}`);
 		}
 	}
 

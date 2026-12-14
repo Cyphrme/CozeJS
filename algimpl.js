@@ -1,5 +1,7 @@
 "use strict";
 
+import { CozError } from './errors.js';
+
 // algimpl.js lets an optional bundle add algorithms that SubtleCrypto lacks.
 // Core imports no implementation itself, so without one those algs throw.
 
@@ -65,7 +67,7 @@ function SigImpl(alg) {
 	if (webCryptoAlgs.includes(alg)) {
 		return null;
 	}
-	throw new Error("unsupported alg: " + alg + " (load an optional bundle such as coz_noble.min.js)");
+	throw new CozError("UNKNOWN_ALG", "unsupported alg: " + alg + " (load an optional bundle such as coz_noble.min.js)");
 }
 
 /**
@@ -84,5 +86,5 @@ async function Digest(hash, data) {
 	if (webCryptoHashes.includes(hash)) {
 		return crypto.subtle.digest(hash, data);
 	}
-	throw new Error("unsupported hash: " + hash + " (load an optional bundle such as coz_noble.min.js)");
+	throw new CozError("UNKNOWN_ALG", "unsupported hash: " + hash + " (load an optional bundle such as coz_noble.min.js)");
 }

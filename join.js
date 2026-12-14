@@ -19,6 +19,7 @@
 // esbuild join.js      --bundle --format=esm                              --outfile=coz.join.js  
 // ```
 //
+export * from './errors.js';
 export * from './canon.js';
 export * from './alg.js';
 export * from './coz.js';

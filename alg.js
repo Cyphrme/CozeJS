@@ -1,5 +1,7 @@
 "use strict";
 
+import { CozError } from './errors.js';
+
 // For more documentation and notes, see the main Coz README.
 
 export {
@@ -169,7 +171,7 @@ function Genus(alg) {
 		case Algs.SHAKE256:
 			return GenAlgs.SHA3;
 		default:
-			throw new Error("alg.Genus: unsupported algorithm: " + alg);
+			throw new CozError("UNKNOWN_ALG", "alg.Genus: unsupported algorithm: " + alg);
 	}
 }
 
@@ -204,7 +206,7 @@ function Family(alg) {
 		case Algs.SHAKE256:
 			return FamAlgs.SHA
 		default:
-			throw new Error("alg.Family:  unsupported algorithm: " + alg);
+			throw new CozError("UNKNOWN_ALG", "alg.Family:  unsupported algorithm: " + alg);
 	}
 }
 
@@ -248,7 +250,7 @@ function HashAlg(alg) {
 		case Algs.SHA3512:
 			return Algs.SHA3512
 		default:
-			throw new Error("alg.HashAlg:  unsupported algorithm: " + alg);
+			throw new CozError("UNKNOWN_ALG", "alg.HashAlg:  unsupported algorithm: " + alg);
 	}
 }
 
@@ -282,7 +284,7 @@ function HashSize(alg) {
 		case Algs.SHAKE256:
 			return 64;
 		default:
-			throw new Error("alg.HashSize: unsupported algorithm: " + alg);
+			throw new CozError("UNKNOWN_ALG", "alg.HashSize: unsupported algorithm: " + alg);
 	}
 }
 
@@ -314,7 +316,7 @@ function SigSize(alg) {
 		case Algs.ES512:
 			return 132
 		default:
-			throw new Error("alg.SigSize: unsupported algorithm: " + alg);
+			throw new CozError("UNKNOWN_ALG", "alg.SigSize: unsupported algorithm: " + alg);
 	}
 }
 
@@ -348,7 +350,7 @@ function PubSize(alg) {
 		case Algs.ES512:
 			return 132 // X and Y are 66 bytes (Rounded up for P521)
 		default:
-			throw new Error("alg.PubSize: unsupported algorithm: " + alg);
+			throw new CozError("UNKNOWN_ALG", "alg.PubSize: unsupported algorithm: " + alg);
 	}
 }
 
@@ -381,7 +383,7 @@ function PrvSize(alg) {
 		case Algs.ES512:
 			return 66
 		default:
-			throw new Error("alg.PrvSize: unsupported algorithm: " + alg);
+			throw new CozError("UNKNOWN_ALG", "alg.PrvSize: unsupported algorithm: " + alg);
 	}
 }
 
@@ -397,7 +399,7 @@ See notes on the Go implementation of Coz for more.
 function Curve(alg) {
 	switch (alg) {
 		default:
-			throw new Error("alg.Curve: unsupported algorithm: " + alg);
+			throw new CozError("UNKNOWN_ALG", "alg.Curve: unsupported algorithm: " + alg);
 		case Algs.ES224:
 			return Curves.P224;
 		case Algs.ES256:
@@ -430,7 +432,7 @@ See notes on the Go implementation of Coz for more.
 function Use(alg) {
 	switch (Genus(alg)) {
 		default:
-			throw new Error("alg.Use: unsupported algorithm: " + alg);
+			throw new CozError("UNKNOWN_ALG", "alg.Use: unsupported algorithm: " + alg);
 		case GenAlgs.EdDSA:
 		case GenAlgs.ECDSA:
 			return Uses.Sig;
@@ -465,7 +467,7 @@ Curve Order returns the Curve's order.
 function CurveOrder(alg) {
 	switch (alg) {
 		default:
-			throw new Error("CurveOrder: unsupported curve: " + alg);
+			throw new CozError("UNKNOWN_ALG", "CurveOrder: unsupported curve: " + alg);
 		case "ES224": case "ES256": case "ES384": case "ES512": case "ES256k":
 			return order[alg];
 	}
@@ -480,7 +482,7 @@ Curve Order returns the Curve's order halved.
 function CurveHalfOrder(alg) {
 	switch (alg) {
 		default:
-			throw new Error("CurveHalfOrder: unsupported curve: " + alg);
+			throw new CozError("UNKNOWN_ALG", "CurveHalfOrder: unsupported curve: " + alg);
 		case "ES224": case "ES256": case "ES384": case "ES512": case "ES256k":
 			return halfOrder[alg];
 	}

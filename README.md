@@ -23,6 +23,31 @@ Or clone the repository: `git clone https://github.com/Cyphrme/CozJS.git`.
 
 
 
+## Errors
+Coz errors are a `CozError` with a `code`, like Node's `err.code`.  The code
+is one of the 16 in `Codes`, e.g. `MISSING_PAY`, and is the same string every
+Coz implementation uses (see Go Coz's `test/errors.json`).  Error text is not
+specification, so check the code:
+
+```js
+try {
+	await Coz.Verify(raw, key);
+} catch (e) {
+	if (e.code === "MISSING_PAY") { /* ... */ }
+}
+```
+
+A signature that fails to verify is not an error, so no code covers it.
+`CodeMessages` describes each code.  CozJS differs from Go Coz in three ways:
+
+- `CozError` is a JS-only extra, since Go's `Code` is itself the error.
+- `CheckConsistent` is a JS-only extra that throws the error where
+	`Consistent` returns false.
+- Invalid JSON throws a `CozError` with code `JSON`, not a `SyntaxError`.
+
+A programming error, like passing an object where raw JSON is required, is
+still a `TypeError`.
+
 # Developing CozJS
 ## How to Build
 ##### Get CozJS

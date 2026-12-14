@@ -1,5 +1,6 @@
 "use strict";
 
+import { CozError } from './errors.js';
 import * as Can from './canon.js'; // import as "Can" since func "Canon" will conflict in `coz.join.js`.
 import * as Enum from './alg.js';
 import * as CZK from './key.js';
@@ -59,11 +60,11 @@ disallowed in Javascript. Verify takes the raw coz string instead.
 @param   {Key}       cozKey     A private coz key.
 @param   {Can}       [canon]    Array for canonical keys.
 @returns {Coz}                  Coz that may have been modified from given.
-@throws  {error}                Fails on invalid key, parse error, mismatch fields.
+@throws  {CozError}             Fails on invalid key, parse error, mismatch fields.
  */
 async function Sign(coz, cozKey, canon) {
 	if (CZK.IsRevoked(cozKey)) {
-		throw new Error("Coz: key is revoked");
+		throw new CozError("REVOKED", "Coz: key is revoked");
 	}
 
 	coz.pay.alg = cozKey.alg;
@@ -87,23 +88,23 @@ The signed message is cad, the digest of pay, so ECDSA signs H(cad) as in Coz 1.
 @param   {Key}       cozKey
 @returns {Sig}
 @throws  {error}     Error, SyntaxError, DOMException, TypeError
-@throws  {Error}     Fails if the key is revoked, pay is empty, pay is not a
+@throws  {CozError}  Fails if the key is revoked, pay is empty, pay is not a
                      strict JSON object, or its standard fields are invalid,
                      like Go.
  */
 async function SignPayRaw(pay, cozKey) {
 	if (CZK.IsRevoked(cozKey)) { // Like Go, a revoked key must not sign.
-		throw new Error("Coz: key is revoked");
+		throw new CozError("REVOKED", "Coz: key is revoked");
 	}
 	if (pay === "") { // Like Go, an empty pay is missing.
-		throw new Error("Coz: missing pay");
+		throw new CozError("MISSING_PAY", "Coz: missing pay");
 	}
 	const p = pay.trim();
 	if (p === "null") { // Like Go, a null pay is not a pay.
-		throw new Error("Coz: pay must not be null");
+		throw new CozError("TYPE", "Coz: pay must not be null");
 	}
 	if (p[0] !== "{") { // Like Go, pay must be an object.
-		throw new Error("Coz: pay must be an object");
+		throw new CozError("NOT_OBJECT", "Coz: pay must be an object");
 	}
 	// Like Go, pay must be strict JSON with valid standard fields.
 	const members = RawMembers(pay);
@@ -117,10 +118,10 @@ async function SignPayRaw(pay, cozKey) {
 	checkPayFields(fields, members, "SignPayRaw");
 	// Like Go, a pay alg or tmb that is set must match the key.  Neither is added.
 	if (fields.alg !== undefined && fields.alg !== cozKey.alg) {
-		throw new Error(`Coz: pay.alg "${fields.alg}" does not match key.alg "${cozKey.alg}"`);
+		throw new CozError("ALG_MISMATCH", `Coz: pay.alg "${fields.alg}" does not match key.alg "${cozKey.alg}"`);
 	}
 	if (fields.tmb !== undefined && fields.tmb !== cozKey.tmb) {
-		throw new Error(`Coz: pay.tmb "${fields.tmb}" does not match key.tmb "${cozKey.tmb}"`);
+		throw new CozError("TMB_MISMATCH", `Coz: pay.tmb "${fields.tmb}" does not match key.tmb "${cozKey.tmb}"`);
 	}
 	const impl = SigImpl(cozKey.alg);
 	if (impl !== null) {
@@ -143,17 +144,17 @@ canonicalize pay before signing.
 @param   {Key}       cozKey     A private coz key.
 @param   {Can}     [canon]    Array for canonical keys.
 @returns {Coz}                  Coz with new `sig` and canonicalized `pay`.
-@throws  {error}                Fails on rvk or mismatch `alg` or `tmb`.
+@throws  {CozError}             Fails on rvk or mismatch `alg` or `tmb`.
  */
 async function SignCozRaw(coz, cozKey, canon) {
 	if (CZK.IsRevoked(cozKey)) {
-		throw new Error("Coz: key is revoked");
+		throw new CozError("REVOKED", "Coz: key is revoked");
 	}
 	if (!isEmpty(coz.pay.alg) && coz.pay.alg !== cozKey.alg) {
-		throw new Error(`SignCozRaw: key.alg "${cozKey.alg}" and pay.alg "${coz.pay.alg}" do not match`);
+		throw new CozError("ALG_MISMATCH", `SignCozRaw: key.alg "${cozKey.alg}" and pay.alg "${coz.pay.alg}" do not match`);
 	}
 	if (!isEmpty(coz.pay.tmb) && coz.pay.tmb !== cozKey.tmb) {
-		throw new Error(`SignCozRaw: key tmb "${cozKey.tmb}" and pay.tmb "${coz.pay.tmb}" do not match`);
+		throw new CozError("TMB_MISMATCH", `SignCozRaw: key tmb "${cozKey.tmb}" and pay.tmb "${coz.pay.tmb}" do not match`);
 	}
 
 	if (!isEmpty(canon)) {
@@ -174,61 +175,65 @@ key without alg is only type checked.
 Does not check the pay's contents. Returns the top level members.
 @param   {string}  text  Raw coz JSON.
 @returns {Map<string,string>}
-@throws  {Error}         On invalid input.
+@throws  {CozError}      On invalid input.
  */
 async function CheckMembers(text) {
+	// Like Go, where null unmarshals to nothing, a null coz has no pay.
+	if (/^[ \t\n\r]*null[ \t\n\r]*$/.test(text)) {
+		throw new CozError("MISSING_PAY", "Coz: missing pay");
+	}
 	const members = RawMembers(text); // Also rejects a non object coz.
 	// Standard fields, if present, must have the type Coz specifies.
 	for (const f of ["pay", "key", "can", "cad", "czd", "sig"]) {
 		if (members.get(f) === "null") {
-			throw new Error(`Coz: ${f} must not be null`);
+			throw new CozError("TYPE", `Coz: ${f} must not be null`);
 		}
 	}
 	for (const f of ["cad", "sig", "czd"]) {
 		if (members.has(f)) {
 			const v = JSON.parse(members.get(f));
 			if (typeof v !== "string") {
-				throw new Error(`Coz: ${f} must be a b64ut string`);
+				throw new CozError("TYPE", `Coz: ${f} must be a b64ut string`);
 			}
 			// Throws unless canonical b64ut. Like Go, it must not be empty.
 			if (B64ToUint8Array(v).length === 0) {
-				throw new Error(`Coz: ${f} must not be empty`);
+				throw new CozError("EMPTY", `Coz: ${f} must not be empty`);
 			}
 		}
 	}
 	if (members.has("can")) {
 		const can = JSON.parse(members.get("can"));
 		if (!Array.isArray(can) || !can.every((e) => typeof e === "string")) {
-			throw new Error("Coz: can must be an array of strings");
+			throw new CozError("TYPE", "Coz: can must be an array of strings");
 		}
 	}
 	if (members.has("key")) {
 		const raw = members.get("key");
 		if (raw[0] !== "{") {
-			throw new Error("Coz: key must be an object");
+			throw new CozError("NOT_OBJECT", "Coz: key must be an object");
 		}
 		const km = RawMembers(raw);
 		const key = JSON.parse(raw);
 		for (const f of ["alg", "tag", "typ"]) {
 			// typeof null is "object", so null errors too.
 			if (key[f] !== undefined && typeof key[f] !== "string") {
-				throw new Error(`Coz: key.${f} must be a string`);
+				throw new CozError("TYPE", `Coz: key.${f} must be a string`);
 			}
 		}
 		if (key.alg === "") {
-			throw new Error("Coz: key.alg must not be empty");
+			throw new CozError("EMPTY", "Coz: key.alg must not be empty");
 		}
 		for (const f of ["prv", "pub", "tmb"]) {
 			// Standard fields, if present, must have the type Coz specifies.
 			if (km.get(f) === "null") {
-				throw new Error(`Coz: key.${f} must be a b64ut string`);
+				throw new CozError("TYPE", `Coz: key.${f} must be a b64ut string`);
 			}
 			if (km.has(f)) {
 				if (typeof key[f] !== "string") {
-					throw new Error(`Coz: key.${f} must be a b64ut string`);
+					throw new CozError("TYPE", `Coz: key.${f} must be a b64ut string`);
 				}
 				if (B64ToUint8Array(key[f]).length === 0) {
-					throw new Error(`Coz: key.${f} must not be empty`);
+					throw new CozError("EMPTY", `Coz: key.${f} must not be empty`);
 				}
 			}
 		}
@@ -238,8 +243,15 @@ async function CheckMembers(text) {
 			}
 		}
 		// Like Go's Key.UnmarshalJSON, Consistent runs only when alg is present.
-		if (key.alg !== undefined && !await CZK.Consistent({ ...key })) {
-			throw new Error("Coz: key is not consistent");
+		if (key.alg !== undefined) {
+			try {
+				await CZK.CheckConsistent({ ...key });
+			} catch (e) {
+				if (e instanceof CozError) {
+					throw new CozError(e.code, `Coz: key is not consistent; ${e.message}`);
+				}
+				throw e;
+			}
 		}
 	}
 	return members;
@@ -253,14 +265,14 @@ must not be empty, and now and rvk must be non-negative integers up to
 @param   {string|undefined}  rawPay  Raw pay text, or undefined if missing.
 @param   {string}            name    Caller name for error messages.
 @returns {object}                    The parsed pay.
-@throws  {Error}                     On missing or invalid pay.
+@throws  {CozError}                  On missing or invalid pay.
  */
 function CheckPay(rawPay, name) {
 	if (rawPay === undefined) {
-		throw new Error("Coz: missing pay");
+		throw new CozError("MISSING_PAY", "Coz: missing pay");
 	}
 	if (rawPay[0] !== "{") {
-		throw new Error(`${name}: pay must be an object`);
+		throw new CozError("NOT_OBJECT", `${name}: pay must be an object`);
 	}
 	const pay = JSON.parse(rawPay);
 	checkPayFields(pay, RawMembers(rawPay), name);
@@ -274,31 +286,31 @@ raw top level members of the same pay.
 @param   {object}              pay         The parsed pay.
 @param   {Map<string,string>}  payMembers  Raw top level members of the pay.
 @param   {string}              name        Caller name for error messages.
-@throws  {Error}               On invalid fields.
+@throws  {CozError}            On invalid fields.
  */
 function checkPayFields(pay, payMembers, name) {
 	// Standard fields, if present, must have the type Coz specifies.
 	for (const f of ["alg", "tmb", "typ"]) {
 		if (pay[f] !== undefined && typeof pay[f] !== "string") {
-			throw new Error(`${name}: pay.${f} must be a string`);
+			throw new CozError("TYPE", `${name}: pay.${f} must be a string`);
 		}
 	}
 	// A present alg or tmb can't be absent, so it must not be empty.
 	for (const f of ["alg", "tmb"]) {
 		if (pay[f] === "") {
-			throw new Error(`${name}: pay.${f} must not be empty`);
+			throw new CozError("EMPTY", `${name}: pay.${f} must not be empty`);
 		}
 	}
 	// Custom fields msg and dig, if present, are a string and a non-empty b64ut.
 	if (pay.msg !== undefined && typeof pay.msg !== "string") {
-		throw new Error(`${name}: pay.msg must be a string`);
+		throw new CozError("TYPE", `${name}: pay.msg must be a string`);
 	}
 	if (pay.dig !== undefined) {
 		if (typeof pay.dig !== "string") {
-			throw new Error(`${name}: pay.dig must be a b64ut string`);
+			throw new CozError("TYPE", `${name}: pay.dig must be a b64ut string`);
 		}
 		if (B64ToUint8Array(pay.dig).length === 0) {
-			throw new Error(`${name}: pay.dig must not be empty`);
+			throw new CozError("EMPTY", `${name}: pay.dig must not be empty`);
 		}
 	}
 	// Go decodes pay.tmb as B64, which rejects non-canonical base64.
@@ -329,7 +341,8 @@ returns false.
 @param  {string}   coz          Raw coz JSON. e.g. `{"pay":{...},"sig":"..."}`
 @param  {Key}      cozKey       Public Coz key for verification.
 @return {boolean}
-@throws {error}                 On a non string coz, invalid JSON, or invalid fields.
+@throws {error}                 On a non string coz, a TypeError.  Otherwise a CozError,
+                                for invalid JSON, invalid fields, or a mismatch.
  */
 async function Verify(coz, cozKey) {
 	if (typeof coz !== "string") {
@@ -342,20 +355,20 @@ async function Verify(coz, cozKey) {
 	if (pay.rvk > 0 && RVK_MAX_SIZE > 0) {
 		const paySize = new TextEncoder().encode(rawPay).length;
 		if (paySize > RVK_MAX_SIZE) {
-			throw new Error(`Verify: revoke message size ${paySize} exceeds RVK_MAX_SIZE ${RVK_MAX_SIZE}`);
+			throw new CozError("REVOKE_SIZE", `Verify: revoke message size ${paySize} exceeds RVK_MAX_SIZE ${RVK_MAX_SIZE}`);
 		}
 	}
 
 	if (!isEmpty(pay.alg) && pay.alg !== cozKey.alg) {
-		throw new Error(`Verify: key.alg "${cozKey.alg}" and pay.alg "${pay.alg}" do not match`);
+		throw new CozError("ALG_MISMATCH", `Verify: key.alg "${cozKey.alg}" and pay.alg "${pay.alg}" do not match`);
 	}
 	// Recompute tmb from pub so a key can't claim another key's tmb.
 	let tmb = await CTK.CryptoKey.Thumbprint(cozKey);
 	if (!isEmpty(cozKey.tmb) && cozKey.tmb !== tmb) {
-		throw new Error(`Verify: key tmb "${cozKey.tmb}" does not match its pub`);
+		throw new CozError("TMB_MISMATCH", `Verify: key tmb "${cozKey.tmb}" does not match its pub`);
 	}
 	if (!isEmpty(pay.tmb) && pay.tmb !== tmb) {
-		throw new Error(`Verify: key tmb "${tmb}" and pay.tmb "${pay.tmb}" do not match`);
+		throw new CozError("TMB_MISMATCH", `Verify: key tmb "${tmb}" and pay.tmb "${pay.tmb}" do not match`);
 	}
 
 	let sig = "";
@@ -364,13 +377,13 @@ async function Verify(coz, cozKey) {
 	}
 	const cad = await cadBuffer(Compact(rawPay), cozKey.alg);
 	if (members.has("cad") && JSON.parse(members.get("cad")) !== await ArrayBufferTo64ut(cad)) {
-		throw new Error(`Verify: coz cad "${JSON.parse(members.get("cad"))}" does not match pay`);
+		throw new CozError("CAD_MISMATCH", `Verify: coz cad "${JSON.parse(members.get("cad"))}" does not match pay`);
 	}
 	// Hashing czd only when it is given keeps cozies without it free.
 	if (members.has("czd")) {
 		const czd = await Can.CanonicalHash64({ cad: await ArrayBufferTo64ut(cad), sig }, Enum.HashAlg(cozKey.alg));
 		if (JSON.parse(members.get("czd")) !== czd) {
-			throw new Error(`Verify: coz czd "${JSON.parse(members.get("czd"))}" does not match cad and sig`);
+			throw new CozError("CZD_MISMATCH", `Verify: coz czd "${JSON.parse(members.get("czd"))}" does not match cad and sig`);
 		}
 	}
 	return verifyCad(cozKey, cad, sig);
@@ -382,11 +395,11 @@ validateRawTimestamp validates the raw JSON token of a pay timestamp. Go only
 accepts a plain integer token, so 1.0, 1e2, -0, null, and strings are errors.
 @param   {string}  name  Field name, "now" or "rvk".
 @param   {string}  raw   Raw JSON token.
-@throws  {Error}         If raw is not an integer in the valid range.
+@throws  {CozError}      If raw is not an integer in the valid range.
  */
 function validateRawTimestamp(name, raw) {
 	if (!/^(0|[1-9][0-9]*)$/.test(raw)) {
-		throw new Error(`validateTimestamp: ${name} value ${raw} is invalid. Must be an integer between 0 and ${MaxSafeTimestamp} inclusive`);
+		throw new CozError("TIMESTAMP", `validateTimestamp: ${name} value ${raw} is invalid. Must be an integer between 0 and ${MaxSafeTimestamp} inclusive`);
 	}
 	validateTimestamp(Number(raw)); // Digits above 2^53 - 1 round to above the max.
 }
@@ -459,7 +472,7 @@ Meta does no cryptographic verification.
 @param  {string}   coz      Raw coz JSON.
 @param  {Alg}      [alg]    pay.alg takes precedence.
 @return {Meta}              Meta object [alg,now,tmb,typ,can,cad,sig,czd].
-@throws {error}
+@throws {error}             A TypeError for a non string coz, otherwise a CozError.
  */
 async function Meta(coz, alg) {
 	if (typeof coz !== "string") {
@@ -469,7 +482,7 @@ async function Meta(coz, alg) {
 	const rawPay = members.get("pay");
 	// Use the same missing pay wording as Go.
 	if (rawPay === undefined) {
-		throw new Error("Meta: missing pay");
+		throw new CozError("MISSING_PAY", "Meta: missing pay");
 	}
 	const pay = CheckPay(rawPay, "Meta");
 	let meta = {};
@@ -477,14 +490,14 @@ async function Meta(coz, alg) {
 	// Alg check section. Assumes later digest errors on bad alg.
 	if (isEmpty(alg)) {
 		if (isEmpty(pay.alg)) {
-			throw new Error("Meta: pay.alg or alg parameter must be set")
+			throw new CozError("UNKNOWN_ALG", "Meta: pay.alg or alg parameter must be set")
 		}
 		meta.alg = pay.alg
 	} else {
 		meta.alg = alg
 	}
 	if (!isEmpty(pay.alg) && meta.alg !== pay.alg) {
-		throw new Error(`Meta: pay.alg "${pay.alg}" and alg parameter "${alg}" do not match`);
+		throw new CozError("ALG_MISMATCH", `Meta: pay.alg "${pay.alg}" and alg parameter "${alg}" do not match`);
 	}
 
 	// Copy these if present, even if "" or 0, so they are as written.
@@ -574,6 +587,7 @@ B64ToUint8Array takes a b64 string (truncated or not truncated, padded or not
 padded) and decodes it back into a string.
 @param   {B64}          string 
 @returns {Uint8Array}
+@throws  {CozError}     TYPE if string is not canonical b64ut.
  */
 function B64ToUint8Array(string) {
 	// Make sure that the encoding is canonical.  See issue "Enforce Canonical
@@ -582,9 +596,14 @@ function B64ToUint8Array(string) {
 	// https://developer.mozilla.org/en-US/docs/Glossary/Base64#solution_1_%E2%80%93_escaping_the_string_before_encoding_it
 	string = string.replace(/-/g, '+').replace(/_/g, '/')
 
-	let reencode = btoa(atob(string)).replace(/=/g, '')
+	let reencode;
+	try {
+		reencode = btoa(atob(string)).replace(/=/g, '');
+	} catch (e) { // atob rejects characters and lengths that are not base64.
+		throw new CozError("TYPE", e.message);
+	}
 	if (reencode !== string) {
-		throw new Error('Non-canonical base64 string');
+		throw new CozError("TYPE", 'Non-canonical base64 string');
 	}
 
 	// atob doesn't care about the padding character '=', but does not like URI
@@ -696,11 +715,11 @@ validateTimestamp checks whether a timestamp is within the allowed range
 [0, 2^53 - 1].  Throws if invalid.  Matches Go's Timestamp.Valid().
 t must be an integer of type number and not -0.
 @param   {number}  t  Timestamp value.
-@throws  {Error}      If t is outside the valid range.
+@throws  {CozError}   If t is outside the valid range.
  */
 function validateTimestamp(t) {
 	// JSON can carry null, strings, floats and -0, which Go's integer timestamp rejects.
 	if (typeof t !== "number" || !Number.isInteger(t) || Object.is(t, -0) || t < 0 || t > MaxSafeTimestamp) {
-		throw new Error(`validateTimestamp: value ${t} is invalid. Must be between 0 and ${MaxSafeTimestamp} inclusive`);
+		throw new CozError("TIMESTAMP", `validateTimestamp: value ${t} is invalid. Must be between 0 and ${MaxSafeTimestamp} inclusive`);
 	}
 }
