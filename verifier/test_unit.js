@@ -57,9 +57,9 @@ let t_Valid = {
 	"func": test_Valid,
 	"golden": true,
 };
-let t_Correct = {
-	"name": "Correct",
-	"func": test_CozKeyCorrect,
+let t_Consistent = {
+	"name": "Consistent",
+	"func": test_CozKeyConsistent,
 	"golden": true
 };
 let t_Revoke = {
@@ -600,10 +600,10 @@ async function test_RVKMaxSize() {
 	return true;
 }
 
-// test_CozKeyCorrect will test correctness for various keys with different
-// algorithms when calling Correct().
-async function test_CozKeyCorrect() {
-	// Bad Key results vary from GO, as we have slightly weaker logic in Correct,
+// test_CozKeyConsistent will test correctness for various keys with different
+// algorithms when calling Consistent().
+async function test_CozKeyConsistent() {
+	// Bad Key results vary from GO, as we have slightly weaker logic in Consistent,
 	// since we do not have the API capabilities for recalculating `pub`, and can
 	// not perform as many checks that require pub to be present, as GO.
 	let goldenMap = [
@@ -619,10 +619,10 @@ async function test_CozKeyCorrect() {
 	}
 
 	// On failure, correct is throwing errors, so instead of having to wrap each
-	// call to Correct in a try, we can use this wrapper function.
-	let isCorrect = async (k) => {
+	// call to Consistent in a try, we can use this wrapper function.
+	let isConsistent = async (k) => {
 		try {
-			if (await Coz.Correct(k)) {
+			if (await Coz.Consistent(k)) {
 				return true;
 			}
 			return false;
@@ -640,28 +640,28 @@ async function test_CozKeyCorrect() {
 		var results = [];
 
 		// Key with with [alg,prv,tmb,pub]
-		results.push(await isCorrect(k));
+		results.push(await isConsistent(k));
 
 		// A key with [alg,tmb,prv]
 		k.pub = null;
-		results.push(await isCorrect(k));
+		results.push(await isConsistent(k));
 
 		// Key with [alg,prv].
 		k.tmb = null;
-		results.push(await isCorrect(k));
+		results.push(await isConsistent(k));
 
 		// A key with [alg,pub,prv].
 		k.pub = keys[key].pub;
-		results.push(await isCorrect(k));
+		results.push(await isConsistent(k));
 
 		// A key with [alg,pub,tmb]
 		k.prv = null;
 		k.tmb = keys[key].tmb;
-		results.push(await isCorrect(k));
+		results.push(await isConsistent(k));
 
 		// Key with [alg,tmb]
 		k.pub = null;
-		results.push(await isCorrect(k));
+		results.push(await isConsistent(k));
 
 		if (results.length !== 6) {
 			return false;
@@ -885,7 +885,7 @@ let TestsToRun = [
 	t_RVKMaxSize,
 	t_CryptoKeySign,
 	t_Valid,
-	t_Correct,
+	t_Consistent,
 	t_Revoke,
 	t_Thumbprint,
 	t_Param,

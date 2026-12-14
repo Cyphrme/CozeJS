@@ -134,11 +134,10 @@ async function SignCozRaw(coz, cozKey, canon) {
 
 /**
 CheckMembers strictly unmarshals a raw coz string like Go's Coz.UnmarshalJSON.
-Besides strict JSON, it rejects incorrectly typed fields (including null and
-null elements of can), a null key or can, and an empty can, cad, or czd. Empty
-is not omitted: "cad":"" errors, while no cad is fine, and likewise for czd.
-Runs Correct on key but does not check the pay's contents. Returns the top
-level members.
+Besides strict JSON, it rejects standard fields that are null, incorrectly typed,
+or empty where Coz requires a value. Empty is not omitted: "cad":"" errors,
+while no cad is fine. A key is data, so it is type checked but not checked with
+Consistent. Does not check the pay's contents. Returns the top level members.
 @param   {string}  text  Raw coz JSON.
 @returns {Map<string,string>}
 @throws  {Error}         On invalid input.
@@ -157,8 +156,8 @@ async function CheckMembers(text) {
 			if (typeof v !== "string") {
 				throw new Error(`Coz: ${f} must be a b64ut string.`);
 			}
-			// Throws unless canonical b64ut. Like Go, cad and czd must not be empty.
-			if (B64ToUint8Array(v).length === 0 && f !== "sig") {
+			// Throws unless canonical b64ut. Like Go, it must not be empty.
+			if (B64ToUint8Array(v).length === 0) {
 				throw new Error(`Coz: ${f} must not be empty.`);
 			}
 		}
@@ -167,9 +166,6 @@ async function CheckMembers(text) {
 		const can = JSON.parse(members.get("can"));
 		if (!Array.isArray(can) || !can.every((e) => typeof e === "string")) {
 			throw new Error("Coz: can must be an array of strings.");
-		}
-		if (can.length === 0) {
-			throw new Error("Coz: can must not be empty.");
 		}
 	}
 	if (members.has("key")) {
@@ -184,6 +180,9 @@ async function CheckMembers(text) {
 				throw new Error(`Coz: key.${f} must be a string.`);
 			}
 		}
+		if (key.alg === "") {
+			throw new Error("Coz: key.alg must not be empty.");
+		}
 		for (const f of ["prv", "pub", "tmb"]) {
 			// Standard fields, if present, must have the type Coz specifies.
 			if (km.get(f) === "null") {
@@ -193,17 +192,15 @@ async function CheckMembers(text) {
 				if (typeof key[f] !== "string") {
 					throw new Error(`Coz: key.${f} must be a b64ut string.`);
 				}
-				B64ToUint8Array(key[f]);
+				if (B64ToUint8Array(key[f]).length === 0) {
+					throw new Error(`Coz: key.${f} must not be empty.`);
+				}
 			}
 		}
 		for (const f of ["now", "rvk"]) {
 			if (km.has(f)) {
 				validateRawTimestamp(f, km.get(f));
 			}
-		}
-		// Go's Key.UnmarshalJSON runs Correct, which also sets tmb.
-		if (!await CZK.Correct({ ...key })) {
-			throw new Error("Coz: key is not correct.");
 		}
 	}
 	return members;
@@ -449,7 +446,7 @@ async function Meta(coz, alg) {
 	meta.can = [...RawMembers(rawPay).keys()];
 	meta.cad = await ArrayBufferTo64ut(await cadBuffer(Compact(rawPay), meta.alg));
 	const rawSig = members.get("sig");
-	if (rawSig !== undefined && rawSig !== '""') {
+	if (rawSig !== undefined) {
 		meta.sig = JSON.parse(rawSig);
 		meta.czd = await Can.CanonicalHash64({
 			cad: meta.cad,
