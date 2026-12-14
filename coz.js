@@ -136,8 +136,9 @@ async function SignCozRaw(coz, cozKey, canon) {
 CheckMembers strictly unmarshals a raw coz string like Go's Coz.UnmarshalJSON.
 Besides strict JSON, it rejects standard fields that are null, incorrectly typed,
 or empty where Coz requires a value. Empty is not omitted: "cad":"" errors,
-while no cad is fine. A key is data, so it is type checked but not checked with
-Consistent. Does not check the pay's contents. Returns the top level members.
+while no cad is fine. A key is type checked, and if alg is present it is also
+checked with Consistent, like Go. A key without alg may be data from elsewhere.
+Does not check the pay's contents. Returns the top level members.
 @param   {string}  text  Raw coz JSON.
 @returns {Map<string,string>}
 @throws  {Error}         On invalid input.
@@ -201,6 +202,10 @@ async function CheckMembers(text) {
 			if (km.has(f)) {
 				validateRawTimestamp(f, km.get(f));
 			}
+		}
+		// Like Go's Key.UnmarshalJSON, Consistent runs only when alg is present.
+		if (key.alg !== undefined && !await CZK.Consistent({ ...key })) {
+			throw new Error("Coz: key is not consistent.");
 		}
 	}
 	return members;

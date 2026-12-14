@@ -69,12 +69,13 @@ test('Verify and Meta check member types like Go Coz.UnmarshalJSON', async () =>
 		await assert.rejects(f(withMember('"cad":""'), key));
 		await assert.rejects(f(withMember('"czd":""'), key));
 		await assert.rejects(f(withMember('"key":5'), key));
+		await assert.rejects(f(withMember(`"key":{"alg":"ES256","pub":"${key.pub}","tmb":"AA"}`), key), /not consistent/);
 		await assert.rejects(f(`{"pay":${pay},"sig":""}`, key));
 		for (const m of ['"key":{"alg":""}', '"key":{"prv":""}', '"key":{"tmb":""}', '"key":{"pub":""}']) {
 			await assert.rejects(f(withMember(m), key));
 		}
 		// Valid members are ignored as in Go: a can that doesn't match pay, an empty can,
-		// and a key is data, so a partial or inconsistent key is fine.
+		// and a key without alg is data, so it is only type checked.
 		const ok = [withMember('"can":["zzz"]'), withMember('"can":[]'), withMember('"key":{}'),
 			withMember('"key":{"tmb":"AA"}'), withMember(`"key":${JSON.stringify(key)}`), withMember('"CAD":5')];
 		for (const c of ok) {
