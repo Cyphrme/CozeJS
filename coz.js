@@ -87,8 +87,9 @@ The signed message is cad, the digest of pay, so ECDSA signs H(cad) as in Coz 1.
 @param   {Key}       cozKey
 @returns {Sig}
 @throws  {error}     Error, SyntaxError, DOMException, TypeError
-@throws  {Error}     Fails if the key is revoked, pay is empty, or pay is not
-                     a strict JSON object, like Go.
+@throws  {Error}     Fails if the key is revoked, pay is empty, pay is not a
+                     strict JSON object, or its standard fields are invalid,
+                     like Go.
  */
 async function SignPayRaw(pay, cozKey) {
 	if (CZK.IsRevoked(cozKey)) { // Like Go, a revoked key must not sign.
@@ -104,7 +105,16 @@ async function SignPayRaw(pay, cozKey) {
 	if (p[0] !== "{") { // Like Go, pay must be an object.
 		throw new Error("Coz: pay must be an object");
 	}
-	RawMembers(pay); // Like Go, pay must be strict JSON: no duplicates or trailing data.
+	// Like Go, pay must be strict JSON with valid standard fields.
+	const members = RawMembers(pay);
+	// Values of the standard fields, parsed from the members RawMembers scanned.
+	const fields = {};
+	for (const f of ["alg", "tmb", "typ", "msg", "dig"]) {
+		if (members.has(f)) {
+			fields[f] = JSON.parse(members.get(f));
+		}
+	}
+	checkPayFields(fields, members, "SignPayRaw");
 	const impl = SigImpl(cozKey.alg);
 	if (impl !== null) {
 		const cad = new Uint8Array(await cadBuffer(pay, cozKey.alg));
@@ -246,6 +256,20 @@ function CheckPay(rawPay, name) {
 		throw new Error(`${name}: pay must be an object`);
 	}
 	const pay = JSON.parse(rawPay);
+	checkPayFields(pay, RawMembers(rawPay), name);
+	return pay;
+}
+
+
+/**
+checkPayFields applies CheckPay's standard field rules to a pay object and the
+raw top level members of the same pay.
+@param   {object}              pay         The parsed pay.
+@param   {Map<string,string>}  payMembers  Raw top level members of the pay.
+@param   {string}              name        Caller name for error messages.
+@throws  {Error}               On invalid fields.
+ */
+function checkPayFields(pay, payMembers, name) {
 	// Standard fields, if present, must have the type Coz specifies.
 	for (const f of ["alg", "tmb", "typ"]) {
 		if (pay[f] !== undefined && typeof pay[f] !== "string") {
@@ -277,13 +301,11 @@ function CheckPay(rawPay, name) {
 	// Spec: "rvk and now must be non-negative integers less than or equal to
 	// 2^53 – 1".
 	// Checked on the raw token since 1.0 and 1e2 are not integers in Go.
-	const payMembers = RawMembers(rawPay);
 	for (const f of ["now", "rvk"]) {
 		if (payMembers.has(f)) {
 			validateRawTimestamp(f, payMembers.get(f));
 		}
 	}
-	return pay;
 }
 
 
