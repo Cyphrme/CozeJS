@@ -169,7 +169,7 @@ test('SignPayRaw rejects a non-object pay and a revoked key, as Go does', async 
 	assert.equal(typeof await Coz.SignPayRaw(' {"a":1} ', k), 'string');
 	for (const [p, m] of [['{"alg":1}', 'SignPayRaw: pay.alg must be a string'],
 		['{"now":null}', /now value null is invalid/], ['{"alg":""}', 'SignPayRaw: pay.alg must not be empty'],
-		['{"tmb":"!!"}', /./], ['{"now":1.0}', /now value 1.0 is invalid/], ['{"dig":""}', 'SignPayRaw: pay.dig must not be empty']]) {
+		['{"tmb":"!!"}', /Invalid character/], ['{"now":1.0}', /now value 1.0 is invalid/], ['{"dig":""}', 'SignPayRaw: pay.dig must not be empty']]) {
 		await assert.rejects(Coz.SignPayRaw(p, k), typeof m === 'string' ? { message: m } : m);
 	}
 	await Coz.Revoke(k);
