@@ -134,10 +134,10 @@ async function SignCozRaw(coz, cozKey, canon) {
 
 /**
 CheckMembers strictly unmarshals a raw coz string like Go's Coz.UnmarshalJSON.
-Besides strict JSON, it rejects standard fields that are null, incorrectly typed,
+Besides strict JSON, it rejects standard fields that are incorrectly typed,
 or empty where Coz requires a value. Empty is not omitted: "cad":"" errors,
 while no cad is fine. A key is type checked, and if alg is present it is also
-checked with Consistent, like Go. A key without alg may be data from elsewhere.
+checked with Consistent, like Go. A key without alg is only type checked.
 Does not check the pay's contents. Returns the top level members.
 @param   {string}  text  Raw coz JSON.
 @returns {Map<string,string>}
