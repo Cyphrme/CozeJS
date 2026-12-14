@@ -20,7 +20,7 @@ for (const v of nobleVectors) {
 		const raw = JSON.stringify(v.coz);
 		assert.equal(await Coz.Verify(raw, v.key), true, 'Verify');
 		assert.equal(await Coz.Thumbprint(v.key), v.tmb, 'tmb');
-		assert.equal(await Coz.Correct(v.key), true, 'Correct');
+		assert.equal(await Coz.Consistent(v.key), true, 'Consistent');
 		const meta = await Coz.Meta(raw, v.alg);
 		assert.deepEqual(meta.can, v.can, 'can');
 		assert.equal(meta.cad, v.cad, 'cad');
@@ -34,7 +34,7 @@ for (const alg of nobleAlgs) {
 	test(`sign and verify roundtrip ${alg}`, async () => {
 		const key = await Coz.NewKey(alg);
 		assert.equal(key.alg, alg);
-		assert.equal(await Coz.Correct(key), true, 'Correct');
+		assert.equal(await Coz.Consistent(key), true, 'Consistent');
 		assert.equal(await Coz.Valid(key), true, 'Valid');
 		const coz = await Coz.Sign({ pay: { msg: 'roundtrip' } }, key);
 		const pub = { alg: key.alg, pub: key.pub, tmb: key.tmb };
@@ -58,10 +58,10 @@ test('ES256k rejects high-S and SigToLowS normalizes it', async () => {
 	assert.equal(await Coz.SigToLowS('ES256k', highSig), v.coz.sig);
 });
 
-test('Correct rejects a pub that does not match prv', async () => {
+test('Consistent rejects a pub that does not match prv', async () => {
 	for (const alg of nobleAlgs) {
 		const v = nobleVectors.find(v => v.alg === alg);
 		const other = await Coz.NewKey(alg);
-		assert.equal(await Coz.Correct({ alg: alg, prv: v.key.prv, pub: other.pub }), false, alg);
+		assert.equal(await Coz.Consistent({ alg: alg, prv: v.key.prv, pub: other.pub }), false, alg);
 	}
 });

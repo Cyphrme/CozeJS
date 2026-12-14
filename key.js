@@ -13,7 +13,7 @@ export {
 	NewKey,
 	Thumbprint,
 	Valid,
-	Correct,
+	Consistent,
 	Revoke,
 	IsRevoked,
 
@@ -102,35 +102,33 @@ async function Valid(privateCozKey) {
 }
 
 /**
-Correct checks for the correct construction of a Coz key, but may return
-true on cryptographically invalid public keys.  Key must have `alg` and at
-least one of `tmb`, `pub`, and `prv`. Using input information, if it is possible
-to definitively know the given key is incorrect, Correct returns false, but
-if it's plausible it's correct, Correct returns true. Correct answers the
-question: "Is the given Coz key reasonable using the information provided?".
-Correct is useful for sanity checking public keys without signed messages,
-sanity checking `tmb` only keys, and validating private keys. Use function
-"Verify" instead for verifying public keys when a signed message is
-available. Correct is considered an advanced function. Please understand it
-thoroughly before use.
+Consistent checks that the given fields of a Coz key agree with each other, as
+far as can be known from them, so it may return true on cryptographically
+invalid public keys. Consistent requires `alg`, since every check depends on
+it, and at least one of `tmb`, `pub`, and `prv`. Consistent answers the question:
+"Is the given Coz key plausible using the information provided?". Consistent is
+useful for sanity checking public keys without signed messages, `tmb` only keys,
+and private keys. Use function "Verify" instead for verifying public keys when
+a signed message is available. Consistent is an advanced function; understand
+it thoroughly before use.
 
-Correct:
+Consistent:
 
 1. Checks the length of `pub` and/or `tmb` against `alg`.
-2. If `pub` and `tmb` are present, verifies correct `tmb`.
-3. If `prv` is present, verifies correct `tmb` and `pub` if present, and verifies
+2. If `pub` and `tmb` are present, verifies `tmb`.
+3. If `prv` is present, verifies `tmb` and `pub` if present, and verifies
 the key by verifying a generated signature.
 @param   {Key}     ck
 @returns {boolean}
  */
-async function Correct(ck) {
+async function Consistent(ck) {
 	if (typeof ck !== "object") {
-		console.error("Correct: CozKey must be passed in as an object.");
+		console.error("Consistent: CozKey must be passed in as an object.");
 		return false;
 	}
 
 	if (isEmpty(ck.alg)) {
-		console.error("Correct: Alg must be set");
+		console.error("Consistent: Alg must be set");
 		return false;
 	}
 
@@ -141,14 +139,14 @@ async function Correct(ck) {
 	let isPrvEmpty = isEmpty(ck.prv);
 
 	if (isTmbEmpty && isPubEmpty && isPrvEmpty) {
-		console.error("Correct: At least one of [pub, tmb, prv] must be set");
+		console.error("Consistent: At least one of [pub, tmb, prv] must be set");
 		return false;
 	}
 
 	// tmb only key
 	if (isPubEmpty && isPrvEmpty) {
 		if (isTmbEmpty || ck.tmb.length !== p.HashSizeB64) {
-			console.error("Correct: Incorrect `tmb` size: ", ck.tmb.length);
+			console.error("Consistent: Incorrect `tmb` size: ", ck.tmb.length);
 			return false;
 		}
 		return true;
@@ -161,11 +159,11 @@ async function Correct(ck) {
 		try {
 			pub = ArrayBufferTo64ut(impl.Pub(B64ToUint8Array(ck.prv)));
 		} catch (e) {
-			console.error("Correct: invalid prv.");
+			console.error("Consistent: invalid prv.");
 			return false;
 		}
 		if (!isPubEmpty && ck.pub !== pub) {
-			console.error("Correct: pub does not match prv.");
+			console.error("Consistent: pub does not match prv.");
 			return false;
 		}
 		ck = { ...ck, pub: pub };
@@ -174,12 +172,12 @@ async function Correct(ck) {
 
 	// prv is not set
 	if (!isPubEmpty && ck.pub.length !== p.PubSizeB64) {
-		console.error("Correct: Incorrect pub size: ", ck.pub.length);
+		console.error("Consistent: Incorrect pub size: ", ck.pub.length);
 		return false;
 	}
 	// ECDSA pub must be a valid point.
 	if (!isPubEmpty && !pubOnCurve(ck)) {
-		console.error("Correct: pub is not a point on the curve.");
+		console.error("Consistent: pub is not a point on the curve.");
 		return false;
 	}
 
@@ -196,7 +194,7 @@ async function Correct(ck) {
 	if (!isTmbEmpty && !isPubEmpty) {
 		let t = await Thumbprint(ck);
 		if (ck.tmb !== t) {
-			console.error("Correct: Incorrect given `tmb`: ", ck.tmb);
+			console.error("Consistent: Incorrect given `tmb`: ", ck.tmb);
 			return false;
 		}
 	}
@@ -218,7 +216,7 @@ async function Correct(ck) {
 		}
 
 		if (!result) {
-			console.error("Correct: private key invalid.");
+			console.error("Consistent: private key invalid.");
 			return false;
 		}
 	}

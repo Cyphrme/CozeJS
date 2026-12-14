@@ -19,16 +19,17 @@ const golden = `{"pay":${pay},"sig":"${sig}"}`;
 // withMember returns the golden coz with member text added.
 const withMember = (m) => `{"pay":${pay},${m},"sig":"${sig}"}`;
 
-test('Verify and Meta reject a null pay, cad, czd, or sig, as Go does', async () => {
+test('Verify and Meta reject a null pay, key, can, cad, czd, or sig, as Go does', async () => {
 	for (const f of ['pay', 'cad', 'czd', 'sig']) {
 		const m = { pay, sig: `"${sig}"`, [f]: 'null' };
 		const c = '{' + Object.entries(m).map(([k, v]) => `"${k}":${v}`).join(',') + '}';
 		await assert.rejects(Coz.Verify(c, key), { message: `Coz: ${f} must not be null.` });
 		await assert.rejects(Coz.Meta(c), { message: `Coz: ${f} must not be null.` });
 	}
-	// A null key or can reads as absent, like Go; a null key.prv, pub, or tmb is an error.
-	for (const f of ['key', 'can']) {
-		assert.equal(await Coz.Verify(withMember(`"${f}":null`), key), true);
+	// A null key or can errors, like Go; so does a null key.prv, pub, or tmb.
+	for (const m of ['"key":null', '"can":null']) {
+		await assert.rejects(Coz.Verify(withMember(m), key));
+		await assert.rejects(Coz.Meta(withMember(m)));
 	}
 	for (const f of ['prv', 'pub', 'tmb']) {
 		await assert.rejects(Coz.Verify(withMember(`"key":{"${f}":null}`), key), { message: `Coz: key.${f} must be a b64ut string.` });
@@ -64,17 +65,24 @@ test('Verify and Meta check member types like Go Coz.UnmarshalJSON', async () =>
 		await assert.rejects(f(withMember('"czd":"bogus"'), key));
 		await assert.rejects(f(withMember('"can":"x"'), key));
 		await assert.rejects(f(withMember('"can":[1]'), key));
+		await assert.rejects(f(withMember('"can":[null]'), key));
+		await assert.rejects(f(withMember('"cad":""'), key));
+		await assert.rejects(f(withMember('"czd":""'), key));
 		await assert.rejects(f(withMember('"key":5'), key));
-		await assert.rejects(f(withMember('"key":{"alg":"ES256"}'), key), /not correct/);
-		await assert.rejects(f(withMember(`"key":{"alg":"ES256","pub":"${key.pub}","tmb":"AA"}`), key), /not correct/);
-		// Valid members, even a wrong cad or can, are ignored as in Go.
-		const ok = [withMember('"cad":"AA"'), withMember('"can":["zzz"]'), withMember('"can":[null]'),
-			withMember(`"key":${JSON.stringify(key)}`), withMember('"CAD":5')];
+		await assert.rejects(f(withMember(`"key":{"alg":"ES256","pub":"${key.pub}","tmb":"AA"}`), key), /not consistent/);
+		await assert.rejects(f(`{"pay":${pay},"sig":""}`, key));
+		for (const m of ['"key":{"alg":""}', '"key":{"prv":""}', '"key":{"tmb":""}', '"key":{"pub":""}']) {
+			await assert.rejects(f(withMember(m), key));
+		}
+		// Valid members are ignored as in Go: a can that doesn't match pay, an empty can,
+		// and a key without alg is data, so it is only type checked.
+		const ok = [withMember('"can":["zzz"]'), withMember('"can":[]'), withMember('"key":{}'),
+			withMember('"key":{"tmb":"AA"}'), withMember(`"key":${JSON.stringify(key)}`), withMember('"CAD":5')];
 		for (const c of ok) {
 			await f(c, key);
 		}
 	}
-	assert.equal(await Coz.Verify(withMember('"cad":"AA"'), key), true);
+	await assert.rejects(Coz.Verify(withMember('"cad":"AA"'), key), /cad does not match/);
 });
 
 test('Meta copies pay now and typ as written, even if "" or 0', async () => {
@@ -111,13 +119,11 @@ test('Meta and Verify reject a null typ and a null or empty alg or tmb', async (
 	}
 });
 
-test('Meta allows a missing or empty sig and returns cad without czd, like Go', async () => {
-	for (const c of [`{"pay":${pay}}`, `{"pay":${pay},"sig":""}`]) {
-		const meta = await Coz.Meta(c);
-		assert.equal(meta.cad, 'XzrXMGnY0QFwAKkr43Hh-Ku3yUS8NVE0BdzSlMLSuTU', c);
-		assert.ok(!('czd' in meta), c);
-		assert.ok(!('sig' in meta), c);
-	}
+test('Meta allows a missing sig and returns cad without czd, like Go', async () => {
+	const meta = await Coz.Meta(`{"pay":${pay}}`);
+	assert.equal(meta.cad, 'XzrXMGnY0QFwAKkr43Hh-Ku3yUS8NVE0BdzSlMLSuTU');
+	assert.ok(!('czd' in meta));
+	assert.ok(!('sig' in meta));
 });
 
 test('Meta uses Go wording when pay is missing or no alg is given', async () => {

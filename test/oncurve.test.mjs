@@ -1,4 +1,4 @@
-// Tests that Thumbprint and Correct reject ECDSA pubs that aren't curve points.
+// Tests that Thumbprint and Consistent reject ECDSA pubs that aren't curve points.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,13 +29,13 @@ for (const [alg, key] of Object.entries(keys)) {
 		if (alg !== 'ES224') { // WebCrypto has no SHA-224 for tmb.
 			await assert.doesNotReject(Coz.Thumbprint(key));
 		}
-		assert.equal(await Coz.Correct(key), true);
+		assert.equal(await Coz.Consistent(key), true);
 	});
 
 	test(`rejects all-zero ${alg} pub`, async () => {
 		const bad = { alg, pub: zeroPub(alg) };
 		await assert.rejects(Coz.Thumbprint(bad), /not a point/);
-		assert.equal(await Coz.Correct(bad), false);
+		assert.equal(await Coz.Consistent(bad), false);
 	});
 
 	test(`rejects ${alg} pub with a flipped y bit`, async () => {

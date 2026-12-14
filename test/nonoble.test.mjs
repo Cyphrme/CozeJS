@@ -17,7 +17,7 @@ for (const v of vectors.filter(v => nobleAlgs.includes(v.alg))) {
 		await assert.rejects(Coz.NewKey(v.alg), unsupported, 'NewKey');
 		await assert.rejects(Coz.SignPayRaw(JSON.stringify(v.coz.pay), v.key), unsupported, 'SignPayRaw');
 		await assert.rejects(Coz.Verify(JSON.stringify(v.coz), v.key), unsupported, 'Verify');
-		await assert.rejects(Coz.Correct(v.key), unsupported, 'Correct');
+		await assert.rejects(Coz.Consistent(v.key), unsupported, 'Consistent');
 	});
 }
 
