@@ -7,7 +7,7 @@ import { CozError } from '../errors.js';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { ed25519, ed25519ph } from '@noble/curves/ed25519.js';
 import { ed448, ed448ph } from '@noble/curves/ed448.js';
-import { sha224, sha512 } from '@noble/hashes/sha2.js';
+import { sha224 } from '@noble/hashes/sha2.js';
 import { sha3_224, sha3_256, sha3_384, sha3_512, shake128, shake256 } from '@noble/hashes/sha3.js';
 
 export {
@@ -114,39 +114,6 @@ const ed25519Impl = {
 	},
 };
 
-// ed25519Dom2Ph is dom2(1, "") from RFC 8032 for Ed25519ph with an empty context.
-const ed25519Dom2Ph = new Uint8Array([...new TextEncoder().encode("SigEd25519 no Ed25519 collisions"), 1, 0]);
-
-/**
-leToBigInt returns little endian bytes b as a BigInt.
-@param   {Uint8Array}  b
-@returns {BigInt}
-*/
-function leToBigInt(b) {
-	let n = 0n;
-	for (let i = b.length - 1; i >= 0; i--) {
-		n = (n << 8n) | BigInt(b[i]);
-	}
-	return n;
-}
-
-/**
-equalBytes reports whether a and b are equal.
-@param   {Uint8Array}  a
-@param   {Uint8Array}  b
-@returns {boolean}
-*/
-function equalBytes(a, b) {
-	if (a.length !== b.length) {
-		return false;
-	}
-	let d = 0;
-	for (let i = 0; i < a.length; i++) {
-		d |= a[i] ^ b[i];
-	}
-	return d === 0;
-}
-
 /** @type {SigAlgImpl} */
 const ed25519phImpl = {
 	/** NewKey generates an Ed25519 seed (prv) and pub. */
@@ -159,35 +126,14 @@ const ed25519phImpl = {
 	Sign: function (prv, msg) {
 		return ed25519ph.sign(msg, prv);
 	},
-	/**
-	Verify verifies like Go's crypto/ed25519 VerifyWithOptions, which Go Coz
-	uses for Ed25519ph: S < L and [S]B - [k]A must encode to R's exact bytes.
-	noble's verify is cofactored, which accepts signatures Go rejects.
-	*/
+	/** Verify verifies with ZIP-215 rules, as Go Coz does for Ed25519ph. */
 	Verify: function (pub, msg, sig) {
-		if (pub.length !== 32 || sig.length !== 64) {
-			return false;
-		}
-		const Point = ed25519.Point;
-		const L = Point.Fn.ORDER;
-		const s = leToBigInt(sig.subarray(32));
-		if (s >= L) {
-			return false;
-		}
-		let A;
 		try {
-			A = Point.fromBytes(pub, true); // Go accepts non-canonical encodings of A.
+			// noble's ed25519ph.verify is cofactored (ZIP-215) by default.
+			return ed25519ph.verify(sig, msg, pub);
 		} catch (e) {
 			return false;
 		}
-		const h = sha512.create();
-		h.update(ed25519Dom2Ph);
-		h.update(sig.subarray(0, 32));
-		h.update(pub);
-		h.update(sha512(msg)); // PH(M)
-		const k = leToBigInt(h.digest()) % L;
-		const R = Point.BASE.multiplyUnsafe(s).add(A.negate().multiplyUnsafe(k));
-		return equalBytes(R.toBytes(), sig.subarray(0, 32));
 	},
 };
 
