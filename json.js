@@ -1,5 +1,7 @@
 "use strict";
 
+import { CozError } from './errors.js';
+
 export {
 	CheckJSON,
 	Parse,
@@ -20,7 +22,7 @@ raw or escaped, and data after the top level value. Unknown members are allowed.
 Duplicates matter since JSON.parse silently keeps the last one.
 @param   {string}  text  JSON text.
 @returns {any}           The parsed value.
-@throws  {Error}         On invalid JSON, duplicates, or invalid UTF-8.
+@throws  {CozError}      On invalid JSON, duplicates, or invalid UTF-8.
  */
 function Parse(text) {
 	CheckJSON(text);
@@ -33,7 +35,7 @@ any depth and no lone surrogates. Names are compared after unescaping, so
 "a" and "\u0061" are duplicates.
 @param   {string}  text  JSON text.
 @returns {void}
-@throws  {Error}         On invalid JSON, duplicates, or invalid UTF-8.
+@throws  {CozError}      On invalid JSON, duplicates, or invalid UTF-8.
  */
 function CheckJSON(text) {
 	scan(text);
@@ -45,12 +47,12 @@ of the JSON object as a Map of unescaped name to the raw JSON text of its value,
 exactly as written. Verify needs the raw bytes of `pay`, not a re-serialization.
 @param   {string}  text  JSON object text.
 @returns {Map<string,string>}
-@throws  {Error}         On invalid JSON, duplicates, invalid UTF-8, or a non object.
+@throws  {CozError}      On invalid JSON, duplicates, invalid UTF-8, or a non object.
  */
 function RawMembers(text) {
 	const members = scan(text);
 	if (members === null) {
-		throw new Error("RawMembers: JSON value is not an object.");
+		throw new CozError("NOT_OBJECT", "RawMembers: JSON value is not an object.");
 	}
 	return members;
 }
@@ -88,7 +90,7 @@ scan checks text as CheckJSON does. If text is an object, scan returns its top
 level members as in RawMembers, otherwise null.
 @param   {string}  text  JSON text.
 @returns {Map<string,string>|null}
-@throws  {Error}         On invalid JSON, duplicates, or invalid UTF-8.
+@throws  {CozError}      On invalid JSON, duplicates, or invalid UTF-8.
  */
 function scan(text) {
 	if (typeof text !== "string") {
@@ -103,9 +105,9 @@ function scan(text) {
 	let name1 = null; // Name of the top level member being read.
 	let start1 = -1; // Start of that member's value.
 
-	// fail throws a syntax error at the current position.
+	// fail throws a JSON error at the current position.
 	const fail = (msg) => {
-		throw new SyntaxError(`CheckJSON: ${msg} at position ${i}`);
+		throw new CozError("JSON", `CheckJSON: ${msg} at position ${i}`);
 	};
 	// ws skips JSON whitespace.
 	const ws = () => {
@@ -211,7 +213,7 @@ function scan(text) {
 			const name = str();
 			const names = stack[stack.length - 1];
 			if (names.has(name)) {
-				throw new Error(`Coz: JSON duplicate field ${JSON.stringify(name)}`);
+				throw new CozError("DUPLICATE", `Coz: JSON duplicate field ${JSON.stringify(name)}`);
 			}
 			names.add(name);
 			if (stack.length === 1) {

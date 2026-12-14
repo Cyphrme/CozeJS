@@ -6,6 +6,7 @@
 // ```
 
 // Coz Core
+export * from '../errors.js';
 export * from '../canon.js';
 export * from '../alg.js';
 export * from '../coz.js';

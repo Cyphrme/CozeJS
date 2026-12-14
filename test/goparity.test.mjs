@@ -196,3 +196,21 @@ test('Revoke sets now equal to rvk, as Go does', async () => {
 	assert.equal(k.rvk, r.pay.rvk);
 	assert.equal(await Coz.Verify(JSON.stringify(r), k), true);
 });
+
+// Checks the codes that the shared vectors don't reach.
+test('errors carry their Coz code', async () => {
+	const k = await Coz.NewKey('ES256');
+	const other = await Coz.NewKey('ES256');
+	const big = `{"pay":{"rvk":1,"m":"${'x'.repeat(Coz.RVK_MAX_SIZE)}"}}`;
+	for (const [name, f, code] of [
+		['revoked', () => Coz.SignPayRaw('{}', { ...k, rvk: 1 }), 'REVOKED'],
+		['revoke size', () => Coz.Verify(big, k), 'REVOKE_SIZE'],
+		['key', () => Coz.Thumbprint({ alg: 'ES256' }), 'KEY'],
+		['key inconsistent', () => Coz.CheckConsistent({ ...k, pub: other.pub }), 'KEY_INCONSISTENT'],
+		['tmb mismatch', () => Coz.CheckConsistent({ alg: 'ES256', pub: k.pub, tmb: other.tmb }), 'TMB_MISMATCH'],
+		['unknown alg', async () => Coz.HashAlg('ES999'), 'UNKNOWN_ALG'],
+		['type', async () => Coz.B64ToUint8Array('x'), 'TYPE'],
+	]) {
+		await assert.rejects(f(), { name: 'CozError', code }, name);
+	}
+});

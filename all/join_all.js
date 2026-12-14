@@ -5,6 +5,7 @@
 // esbuild join_all.js --bundle --format=esm --minify --sourcemap --outfile=coz_all.min.js
 // ```
 // Coz Core
+export * from '../errors.js';
 export * from '../canon.js';
 export * from '../alg.js';
 export * from '../coz.js';

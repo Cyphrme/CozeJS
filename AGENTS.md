@@ -45,6 +45,7 @@ signatures in it are random. Bump the pin only when asked.
 ## Architecture
 | File           | Purpose                                               |
 | :------------- | :---------------------------------------------------- |
+| `errors.js`    | Error codes and CozError, like Go's errors.go         |
 | `canon.js`     | Canonicalization: field ordering and canonical forms  |
 | `alg.js`       | Algorithm definitions: cipher suite parameter sets    |
 | `coz.js`       | Signing, verification, and coz object checks          |
@@ -66,6 +67,8 @@ signatures in it are random. Bump the pin only when asked.
 - Keep tests compact: table driven, short names, nothing that repeats an
   unchanged path. New files only when they follow an existing pattern.
 - Wrap Markdown at 80 columns.
+- Every error Go gives a code throws a `CozError` with the same code, from
+  `test/errors.json`. Error text is not specification.
 - Error messages match Go's wording where JavaScript allows. JavaScript has no
   nil, so say "missing", not "is nil".
 

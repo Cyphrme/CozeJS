@@ -3,6 +3,7 @@
 import * as Coz from './coz.js';
 import * as Alg from './alg.js';
 import * as CZK from './key.js';
+import { CozError } from './errors.js';
 import {
 	isEmpty
 } from './coz.js';
@@ -58,7 +59,7 @@ var CryptoKey = {
 					["sign", "verify"]
 				);
 			default:
-				throw new Error("CryptoKey.New: Unsupported key algorithm:" + alg);
+				throw new CozError("UNKNOWN_ALG", "CryptoKey.New: Unsupported key algorithm:" + alg);
 		}
 	},
 
@@ -73,7 +74,7 @@ var CryptoKey = {
 	*/
 	FromCozKey: async function (cozKey, onlyPublic) {
 		if (Alg.Genus(cozKey.alg) != Alg.GenAlgs.ECDSA) {
-			throw new Error("CryptoKey.FromCozKey: unsupported CryptoKey algorithm: " + cozKey.alg);
+			throw new CozError("UNKNOWN_ALG", "CryptoKey.FromCozKey: unsupported CryptoKey algorithm: " + cozKey.alg);
 		}
 
 		// Reuse the cached public CryptoKey unless alg or pub changed.
@@ -404,7 +405,7 @@ var CryptoKey = {
 				alg = Alg.Algs.ES512;
 				break;
 			default:
-				throw new Error("CryptoKey.CryptoKeyToCozKey: Unsupported key algorithm.");
+				throw new CozError("UNKNOWN_ALG", "CryptoKey.CryptoKeyToCozKey: Unsupported key algorithm.");
 		}
 		return alg;
 	}

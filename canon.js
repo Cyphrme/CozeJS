@@ -1,5 +1,6 @@
 "use strict";
 
+import { CozError } from './errors.js';
 import {
 	isEmpty,
 	SToArrayBuffer,
@@ -74,7 +75,7 @@ the digest.
  */
 async function CanonicalHash(input, hash, can) {
 	if (isEmpty(hash)) {
-		throw new Error("Hash is not given");
+		throw new CozError("UNKNOWN_ALG", "Hash is not given");
 	}
 	return await Digest(hash, await SToArrayBuffer(await CanonicalS(input, can)));
 }

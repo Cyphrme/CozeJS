@@ -3,6 +3,7 @@
 // noble.js implements the Coz algs SubtleCrypto lacks with Paul Miller's noble
 // libraries.  Each alg signs and verifies cad as the message, like Go Coz.
 
+import { CozError } from '../errors.js';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { ed25519, ed25519ph } from '@noble/curves/ed25519.js';
 import { ed448, ed448ph } from '@noble/curves/ed448.js';
@@ -29,7 +30,7 @@ pub04 returns the uncompressed SEC 1 encoding of the Coz pub X || Y.
 */
 function pub04(pub) {
 	if (pub.length !== 64) {
-		throw new Error("incorrect pub length");
+		throw new CozError("KEY", "incorrect pub length");
 	}
 	const b = new Uint8Array(65);
 	b[0] = 4;
@@ -47,7 +48,7 @@ const es256k = {
 	/** Pub returns pub X || Y for prv, which must be in [1, N-1]. */
 	Pub: function (prv) {
 		if (prv.length !== 32) {
-			throw new Error("incorrect prv length");
+			throw new CozError("KEY", "incorrect prv length");
 		}
 		return secp256k1.getPublicKey(prv, false).slice(1);
 	},
@@ -63,7 +64,7 @@ const es256k = {
 	/** Sign signs SHA-256(msg) deterministically (RFC 6979) with a low-S R || S. */
 	Sign: function (prv, msg) {
 		if (prv.length !== 32) {
-			throw new Error("incorrect prv length");
+			throw new CozError("KEY", "incorrect prv length");
 		}
 		return secp256k1.sign(msg, prv, { prehash: true, lowS: true, extraEntropy: false, format: 'compact' });
 	},
