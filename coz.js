@@ -121,7 +121,7 @@ async function SignPayRaw(pay, cozKey) {
 		throw new CozError("ALG_MISMATCH", `Coz: pay.alg "${fields.alg}" does not match key.alg "${cozKey.alg}"`);
 	}
 	if (fields.tmb !== undefined && fields.tmb !== cozKey.tmb) {
-		throw new CozError("TMB_MISMATCH", `Coz: pay.tmb "${fields.tmb}" does not match key.tmb "${cozKey.tmb}"`);
+		throw new CozError("TMB_MISMATCH", `Coz: pay.tmb "${fields.tmb}" does not match key.tmb "${cozKey.tmb ?? ""}"`);
 	}
 	const impl = SigImpl(cozKey.alg);
 	if (impl !== null) {
@@ -154,7 +154,7 @@ async function SignCozRaw(coz, cozKey, canon) {
 		throw new CozError("ALG_MISMATCH", `SignCozRaw: key.alg "${cozKey.alg}" and pay.alg "${coz.pay.alg}" do not match`);
 	}
 	if (!isEmpty(coz.pay.tmb) && coz.pay.tmb !== cozKey.tmb) {
-		throw new CozError("TMB_MISMATCH", `SignCozRaw: key tmb "${cozKey.tmb}" and pay.tmb "${coz.pay.tmb}" do not match`);
+		throw new CozError("TMB_MISMATCH", `SignCozRaw: key tmb "${cozKey.tmb ?? ""}" and pay.tmb "${coz.pay.tmb}" do not match`);
 	}
 
 	if (!isEmpty(canon)) {

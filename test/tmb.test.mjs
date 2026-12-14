@@ -31,3 +31,13 @@ test('verifies with a pub-only key', async () => {
 	const coz = await Coz.SignCozRaw({ pay: { msg: 'ok', alg: 'ES256', tmb: k.tmb } }, k);
 	assert.equal(await Coz.Verify(JSON.stringify(coz), { alg: 'ES256', pub: k.pub }), true);
 });
+
+test('reports an absent key tmb as empty, like Go', async () => {
+	const k = await Coz.NewKey('ES256');
+	const noTmb = { alg: k.alg, pub: k.pub, prv: k.prv };
+	const pay = JSON.stringify({ tmb: k.tmb });
+	await assert.rejects(Coz.SignPayRaw(pay, noTmb),
+		{ code: 'TMB_MISMATCH', message: `Coz: pay.tmb "${k.tmb}" does not match key.tmb ""` });
+	await assert.rejects(Coz.SignCozRaw({ pay: { tmb: k.tmb } }, noTmb),
+		{ code: 'TMB_MISMATCH', message: `SignCozRaw: key tmb "" and pay.tmb "${k.tmb}" do not match` });
+});
