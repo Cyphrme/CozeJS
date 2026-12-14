@@ -172,6 +172,14 @@ test('SignPayRaw rejects a non-object pay and a revoked key, as Go does', async 
 		['{"tmb":"!!"}', /Invalid character/], ['{"now":1.0}', /now value 1.0 is invalid/], ['{"dig":""}', 'SignPayRaw: pay.dig must not be empty']]) {
 		await assert.rejects(Coz.SignPayRaw(p, k), typeof m === 'string' ? { message: m } : m);
 	}
+	const k2 = await Coz.NewKey('ES384');
+	await assert.rejects(Coz.SignPayRaw('{"alg":"ES384"}', k),
+		{ message: 'Coz: pay.alg "ES384" does not match key.alg "ES256"' });
+	await assert.rejects(Coz.SignPayRaw(JSON.stringify({ tmb: k2.tmb }), k),
+		{ message: `Coz: pay.tmb "${k2.tmb}" does not match key.tmb "${k.tmb}"` });
+	for (const p of ['{}', '{"alg":"ES256"}', JSON.stringify({ tmb: k.tmb })]) {
+		assert.equal(typeof await Coz.SignPayRaw(p, k), 'string');
+	}
 	await Coz.Revoke(k);
 	for (const f of [() => Coz.SignPayRaw('{}', k), () => Coz.Sign({ pay: {} }, k),
 		() => Coz.SignCozRaw({ pay: {} }, k)]) {

@@ -115,6 +115,13 @@ async function SignPayRaw(pay, cozKey) {
 		}
 	}
 	checkPayFields(fields, members, "SignPayRaw");
+	// Like Go, a pay alg or tmb that is set must match the key.  Neither is added.
+	if (fields.alg !== undefined && fields.alg !== cozKey.alg) {
+		throw new Error(`Coz: pay.alg "${fields.alg}" does not match key.alg "${cozKey.alg}"`);
+	}
+	if (fields.tmb !== undefined && fields.tmb !== cozKey.tmb) {
+		throw new Error(`Coz: pay.tmb "${fields.tmb}" does not match key.tmb "${cozKey.tmb}"`);
+	}
 	const impl = SigImpl(cozKey.alg);
 	if (impl !== null) {
 		const cad = new Uint8Array(await cadBuffer(pay, cozKey.alg));
