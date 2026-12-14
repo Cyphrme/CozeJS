@@ -157,9 +157,16 @@ test('SignPayRaw rejects a non-object pay and a revoked key, as Go does', async 
 	for (const p of ['null', ' null ']) {
 		await assert.rejects(Coz.SignPayRaw(p, k), { message: 'Coz: pay must not be null' });
 	}
-	for (const p of ['[]', '[1]', '"a"', '5', 'true', '']) {
+	for (const p of ['[]', '[1]', '"a"', '5', 'true', '   ']) {
 		await assert.rejects(Coz.SignPayRaw(p, k), { message: 'Coz: pay must be an object' });
 	}
+	await assert.rejects(Coz.SignPayRaw('', k), { message: 'Coz: missing pay' });
+	for (const p of ['{', '{"a":1', '{"a":1,}', '{"a":01}']) {
+		await assert.rejects(Coz.SignPayRaw(p, k), /CheckJSON/);
+	}
+	await assert.rejects(Coz.SignPayRaw('{"a":1,"a":2}', k), { message: 'Coz: JSON duplicate field "a"' });
+	await assert.rejects(Coz.SignPayRaw('{} {}', k), /invalid data after top-level value/);
+	assert.equal(typeof await Coz.SignPayRaw(' {"a":1} ', k), 'string');
 	await Coz.Revoke(k);
 	for (const f of [() => Coz.SignPayRaw('{}', k), () => Coz.Sign({ pay: {} }, k),
 		() => Coz.SignCozRaw({ pay: {} }, k)]) {

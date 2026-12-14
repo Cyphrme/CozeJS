@@ -87,12 +87,15 @@ The signed message is cad, the digest of pay, so ECDSA signs H(cad) as in Coz 1.
 @param   {Key}       cozKey
 @returns {Sig}
 @throws  {error}     Error, SyntaxError, DOMException, TypeError
-@throws  {Error}     Fails if the key is revoked or pay is not an object,
-                     like Go.
+@throws  {Error}     Fails if the key is revoked, pay is empty, or pay is not
+                     a strict JSON object, like Go.
  */
 async function SignPayRaw(pay, cozKey) {
 	if (CZK.IsRevoked(cozKey)) { // Like Go, a revoked key must not sign.
 		throw new Error("Coz: key is revoked");
+	}
+	if (pay === "") { // Like Go, an empty pay is missing.
+		throw new Error("Coz: missing pay");
 	}
 	const p = pay.trim();
 	if (p === "null") { // Like Go, a null pay is not a pay.
@@ -101,6 +104,7 @@ async function SignPayRaw(pay, cozKey) {
 	if (p[0] !== "{") { // Like Go, pay must be an object.
 		throw new Error("Coz: pay must be an object");
 	}
+	RawMembers(pay); // Like Go, pay must be strict JSON: no duplicates or trailing data.
 	const impl = SigImpl(cozKey.alg);
 	if (impl !== null) {
 		const cad = new Uint8Array(await cadBuffer(pay, cozKey.alg));
