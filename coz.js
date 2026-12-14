@@ -177,6 +177,7 @@ async function CheckMembers(text) {
 		const km = RawMembers(raw);
 		const key = JSON.parse(raw);
 		for (const f of ["alg", "tag", "typ"]) {
+			// typeof null is "object", so null errors too.
 			if (key[f] !== undefined && typeof key[f] !== "string") {
 				throw new Error(`Coz: key.${f} must be a string.`);
 			}
