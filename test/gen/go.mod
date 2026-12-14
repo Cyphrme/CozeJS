@@ -2,7 +2,7 @@ module github.com/cyphrme/cozjs/test/gen
 
 go 1.27.3
 
-require github.com/cyphrme/coz v1.0.3-rc.2.0.20261214055001-44146e63d246
+require github.com/cyphrme/coz v1.0.3-rc.2.0.20261214055823-6a4a12971731
 
 require (
 	filippo.io/edwards25519 v1.1.1 // indirect
