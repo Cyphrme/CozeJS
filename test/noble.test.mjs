@@ -1,15 +1,20 @@
-// Checks the optional noble algs against the Go-generated vectors.
+// Checks the optional noble algs against the Go-generated vectors and the
+// shared vectors.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as Coz from '../noble/join_noble.js';
+import { RunShared } from './shared.mjs';
 
 globalThis.window ??= globalThis; // cryptokey.js uses window.crypto.
 
 const { vectors } = JSON.parse(readFileSync(new URL('./golden.json', import.meta.url), 'utf8'));
 const nobleAlgs = ['ES256k', 'Ed25519', 'Ed25519ph', 'Ed448', 'Ed448ph'];
 const nobleVectors = vectors.filter(v => nobleAlgs.includes(v.alg));
+
+// The shared vectors in test/vectors.json.
+RunShared(Coz);
 
 test('has a vector for every noble alg', () => {
 	assert.deepEqual(nobleVectors.map(v => v.alg).sort(), [...nobleAlgs].sort());

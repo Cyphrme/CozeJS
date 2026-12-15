@@ -41,6 +41,8 @@ edit them here. Regenerate it with `cd test/gen && go run .`, which copies it
 from the Coz version pinned in `test/gen/go.mod` and also rewrites
 `test/golden.json`. Don't commit `golden.json` changes, since the ECDSA
 signatures in it are random. Bump the pin only when asked.
+`test/shared.mjs` runs `vectors.json` against both the core and noble bundles.
+A case for an alg a bundle lacks is skipped, with the alg named in the skip.
 
 ## Architecture
 | File           | Purpose                                               |
