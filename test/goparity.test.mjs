@@ -224,6 +224,7 @@ test('Revoke pub and RevokeWithKey', async () => {
 	assert.equal(r.pay.pub, key.pub, 'pub');
 	assert.deepEqual(Object.keys((await Coz.Revoke({ ...gk }, 'why')).pay), ['alg', 'now', 'tmb', 'rvk', 'msg', 'pub']);
 	const w = await Coz.RevokeWithKey({ ...gk });
+	assert.deepEqual(Object.keys(w), ['pay', 'key', 'sig'], "Go's order");
 	assert.deepEqual(w.key, { alg: 'ES256', pub: key.pub, tmb: key.tmb });
 	assert.equal(await Coz.Verify(JSON.stringify(w), w.key), true, 'Verify with attached key');
 });

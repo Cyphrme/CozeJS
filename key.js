@@ -339,7 +339,8 @@ function bytesToBigInt(b) {
 /**
 Revoke generates a self revoke message and sets the input key as revoked.
 'rvk' will be set on given cozKey.  Like Go, Revoke includes `pub` in
-`pay` when `pub` is at most 132 bytes.
+`pay` when `pub` is at most 132 bytes.  Unlike Go, Revoke takes an
+optional message, a JS-only extra.
 @param   {Key}       cozKey  Private Coz key.
 @param   {string}    [msg]   Optional, human readable non programmatic reason for revoking the key.
 @returns {Coz}               Signed revoke Coz.
@@ -401,7 +402,7 @@ const revokePubMax = 132;
 /**
 RevokeWithKey returns a signed revoke coz with the public key in `key`, for
 keys whose `pub` is too large for a revoke `pay`.  Like Revoke, it takes an
-optional message and sets `rvk` on the key.
+optional message, a JS-only extra unlike Go, and sets `rvk` on the key.
 @param   {Key}       cozKey  Private Coz key.
 @param   {string}    [msg]   Optional, human readable non programmatic reason for revoking the key.
 @returns {Coz}               Signed revoke Coz with `key` set to alg, pub, and tmb.
@@ -409,8 +410,8 @@ optional message and sets `rvk` on the key.
  */
 async function RevokeWithKey(cozKey, msg) {
 	const coz = await Revoke(cozKey, msg);
-	coz.key = { alg: cozKey.alg, pub: cozKey.pub, tmb: cozKey.tmb }; // Never prv.
-	return coz;
+	// Go's order: pay, key, sig.
+	return { pay: coz.pay, key: { alg: cozKey.alg, pub: cozKey.pub, tmb: cozKey.tmb }, sig: coz.sig }; // Never prv.
 }
 
 /**

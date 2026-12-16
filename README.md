@@ -38,12 +38,13 @@ try {
 ```
 
 A signature that fails to verify is not an error, so no code covers it.
-`CodeMessages` describes each code.  CozJS differs from Go Coz in three ways:
+`CodeMessages` describes each code.  CozJS differs from Go Coz in four ways:
 
 - `CozError` is a JS-only extra, since Go's `Code` is itself the error.
 - `CheckConsistent` is a JS-only extra that throws the error where
 	`Consistent` returns false.
 - Invalid JSON throws a `CozError` with code `JSON`, not a `SyntaxError`.
+- `Revoke` and `RevokeWithKey` take an optional message, a JS-only extra.
 
 A programming error, like passing an object where raw JSON is required, is
 still a `TypeError`.
