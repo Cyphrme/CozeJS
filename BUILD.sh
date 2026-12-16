@@ -49,3 +49,29 @@ else
 	echo "BUILD.sh: skipping noble/coz_noble.min.js; set NOBLE_CURVES and NOBLE_HASHES to git checkouts of noble-curves and noble-hashes 2.5.0, or run 'npm ci'."
 fi
 )
+
+# Coz noble PQ (optional): the noble bundle plus MLDSA65-Ed25519, built from
+# Paul Miller's noble libraries, curves and hashes pinned at 2.5.0 and
+# post-quantum at 0.8.0.  npm is not needed.  Either
+#   - set NOBLE_CURVES, NOBLE_HASHES and NOBLE_POST_QUANTUM to git checkouts of
+#     those tags, e.g.
+#       git clone --depth 1 --branch 0.8.0 https://github.com/paulmillr/noble-post-quantum
+#     (esbuild bundles the TypeScript in their src/ directories), or
+#   - run `npm ci` to install them under node_modules from the lock file.
+# Without either, the noble PQ bundle is skipped.
+(
+cd $COZJS/noble_pq
+if [[ -n $NOBLE_POST_QUANTUM ]]; then
+	NOBLE_NM=$(mktemp -d)
+	mkdir -p "$NOBLE_NM/@noble"
+	ln -s "$(realpath "$NOBLE_CURVES/src")" "$NOBLE_NM/@noble/curves"
+	ln -s "$(realpath "$NOBLE_HASHES/src")" "$NOBLE_NM/@noble/hashes"
+	ln -s "$(realpath "$NOBLE_POST_QUANTUM/src")" "$NOBLE_NM/@noble/post-quantum"
+	NODE_PATH=$NOBLE_NM esbuild join_noble_pq.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_noble_pq.min.js
+	rm -r "$NOBLE_NM"
+elif [[ -d $COZJS/node_modules/@noble/curves && -d $COZJS/node_modules/@noble/hashes && -d $COZJS/node_modules/@noble/post-quantum ]]; then
+	esbuild join_noble_pq.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=coz_noble_pq.min.js
+else
+	echo "BUILD.sh: skipping noble_pq/coz_noble_pq.min.js; set NOBLE_CURVES, NOBLE_HASHES and NOBLE_POST_QUANTUM to git checkouts of noble-curves and noble-hashes 2.5.0 and noble-post-quantum 0.8.0, or run 'npm ci'."
+fi
+)

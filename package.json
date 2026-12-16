@@ -69,6 +69,7 @@
   "homepage": "https://github.com/Cyphrme/CozJS#readme",
   "devDependencies": {
     "@noble/curves": "2.5.0",
-    "@noble/hashes": "2.5.0"
+    "@noble/hashes": "2.5.0",
+    "@noble/post-quantum": "0.8.0"
   }
 }

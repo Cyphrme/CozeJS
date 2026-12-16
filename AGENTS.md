@@ -9,7 +9,8 @@ extra and is noted in its doc comment and in the README.
 
 Supported algorithms are ES256, ES384, and ES512 through SubtleCrypto. The
 optional noble bundle (`noble/coz_noble.min.js`) adds ES256k, Ed25519,
-Ed25519ph, Ed448, Ed448ph, and BLS12-381.
+Ed25519ph, Ed448, Ed448ph, and BLS12-381. The optional noble PQ bundle
+(`noble_pq/coz_noble_pq.min.js`) adds those and MLDSA65-Ed25519.
 
 > [!NOTE]
 > The project was formerly named "Coze" / "CozeJS". Use "Coz" and "CozJS".
@@ -26,6 +27,8 @@ Or use esbuild's standalone binary. `BUILD.sh` builds `coz.min.js`,
 `all/coz_all.min.js`, `standard/coz_standard.min.js` and the copies in
 `verifier/`. It builds `noble/coz_noble.min.js` only when `NOBLE_CURVES` and
 `NOBLE_HASHES` point at checkouts of the noble 2.5.0 tags (see `BUILD.sh`).
+It builds `noble_pq/coz_noble_pq.min.js` only when those and
+`NOBLE_POST_QUANTUM` point at checkouts of the pinned noble tags.
 Commit rebuilt bundles together with their `.map` files whenever a source file
 they include changes.
 
@@ -41,7 +44,8 @@ edit them here. Regenerate it with `cd test/gen && go run .`, which copies it
 from the Coz version pinned in `test/gen/go.mod` and also rewrites
 `test/golden.json`. Don't commit `golden.json` changes, since the ECDSA
 signatures in it are random. Bump the pin only when asked.
-`test/shared.mjs` runs `vectors.json` against both the core and noble bundles.
+`test/shared.mjs` runs `vectors.json` against the core, noble, and noble PQ
+bundles.
 A case for an alg a bundle lacks is skipped, with the alg named in the skip.
 
 ## Architecture
@@ -56,6 +60,7 @@ A case for an alg a bundle lacks is skipped, with the alg named in the skip.
 | `algimpl.js`   | Registry for optional alg and hash implementations    |
 | `json.js`      | Raw JSON member scanning and duplicate detection      |
 | `noble/`       | Optional noble implementations                        |
+| `noble_pq/`    | Optional noble PQ implementation of MLDSA65-Ed25519   |
 | `typedef.js`   | JSDoc types                                           |
 | `join.js`      | Entry point that re-exports the core modules          |
 

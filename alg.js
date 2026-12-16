@@ -50,6 +50,7 @@ const Algs = {
 	Ed448: "Ed448",
 	Ed448ph: "Ed448ph",
 	BLS12381: "BLS12-381",
+	MLDSA65Ed25519: "MLDSA65-Ed25519",
 	SHA224: "SHA-224",
 	SHA256: "SHA-256",
 	SHA384: "SHA-384",
@@ -69,6 +70,7 @@ const FamAlgs = {
 	EC: "EC",
 	SHA: "SHA",
 	RSA: "RSA",
+	Composite: "Composite",
 };
 
 /**
@@ -78,6 +80,7 @@ const GenAlgs = {
 	ECDSA: "ECDSA",
 	EdDSA: "EdDSA",
 	BLS: "BLS",
+	CompositeMLDSA: "CompositeMLDSA",
 	SHA2: "SHA2",
 	SHA3: "SHA3",
 };
@@ -142,7 +145,8 @@ function Params(alg) {
 }
 
 /**
-Genus returns the genus for an alg (ECDSA, EdDSA, BLS, SHA-2, SHA-3).
+Genus returns the genus for an alg (ECDSA, EdDSA, BLS, CompositeMLDSA, SHA-2,
+SHA-3).
 See notes on the Go implementation of Coz for more on genus.
 @param   {Alg}   alg
 @returns {Gen}
@@ -163,6 +167,8 @@ function Genus(alg) {
 			return GenAlgs.EdDSA;
 		case Algs.BLS12381:
 			return GenAlgs.BLS;
+		case Algs.MLDSA65Ed25519:
+			return GenAlgs.CompositeMLDSA;
 		case Algs.SHA224:
 		case Algs.SHA256:
 		case Algs.SHA384:
@@ -181,7 +187,7 @@ function Genus(alg) {
 }
 
 /**
-Family returns the family for an alg (EC and SHA).
+Family returns the family for an alg (EC, Composite, and SHA).
 See notes on the Go implementation of Coz for more on family.
 @param   {Alg}     alg
 @returns {Fam}
@@ -200,6 +206,8 @@ function Family(alg) {
 		case Algs.Ed448ph:
 		case Algs.BLS12381:
 			return FamAlgs.EC;
+		case Algs.MLDSA65Ed25519:
+			return FamAlgs.Composite;
 		case Algs.SHA224:
 		case Algs.SHA256:
 		case Algs.SHA384:
@@ -241,6 +249,7 @@ function HashAlg(alg) {
 		case Algs.ES512: // P-521 is not ES512/SHA-512.  The curve != the alg/hash.
 		case Algs.Ed25519:
 		case Algs.Ed25519ph:
+		case Algs.MLDSA65Ed25519:
 			return Algs.SHA512;
 		case Algs.SHAKE128:
 			return Algs.SHAKE128
@@ -324,6 +333,8 @@ function SigSize(alg) {
 			return 114
 		case Algs.ES512:
 			return 132
+		case Algs.MLDSA65Ed25519:
+			return 3373 // ML-DSA-65 sig (3309) || Ed25519 sig (64).
 		default:
 			throw new CozError("UNKNOWN_ALG", "alg.SigSize: unsupported algorithm: " + alg);
 	}
@@ -360,6 +371,8 @@ function PubSize(alg) {
 			return 96 // Compressed G2 point.
 		case Algs.ES512:
 			return 132 // X and Y are 66 bytes (Rounded up for P521)
+		case Algs.MLDSA65Ed25519:
+			return 1984 // ML-DSA-65 pub (1952) || Ed25519 pub (32).
 		default:
 			throw new CozError("UNKNOWN_ALG", "alg.PubSize: unsupported algorithm: " + alg);
 	}
@@ -392,6 +405,8 @@ function PrvSize(alg) {
 		case Algs.Ed448:
 		case Algs.Ed448ph:
 			return 57
+		case Algs.MLDSA65Ed25519:
+			return 64 // ML-DSA-65 seed (32) || Ed25519 seed (32).
 		case Algs.ES512:
 			return 66
 		default:
@@ -430,6 +445,8 @@ function Curve(alg) {
 			return Curves.Curve448;
 		case Algs.BLS12381:
 			return Curves.BLS12381;
+		case Algs.MLDSA65Ed25519:
+			return ""; // It has no curve.
 	}
 }
 
@@ -450,6 +467,7 @@ function Use(alg) {
 		case GenAlgs.EdDSA:
 		case GenAlgs.ECDSA:
 		case GenAlgs.BLS:
+		case GenAlgs.CompositeMLDSA:
 			return Uses.Sig;
 		case GenAlgs.SHA2:
 		case GenAlgs.SHA3:
