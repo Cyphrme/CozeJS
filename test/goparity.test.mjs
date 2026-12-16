@@ -214,3 +214,16 @@ test('errors carry their Coz code', async () => {
 		await assert.rejects(f(), { name: 'CozError', code }, name);
 	}
 });
+
+// Tests that Revoke puts pub in pay for a classical key in Go's field order,
+// and that RevokeWithKey attaches the public key without prv, like Go Coz.
+test('Revoke pub and RevokeWithKey', async () => {
+	const gk = { ...key, prv: 'bNstg4_H3m3SlROufwRSEgibLrBuRq9114OvdapcpVA' };
+	const r = await Coz.Revoke({ ...gk });
+	assert.deepEqual(Object.keys(r.pay), ['alg', 'now', 'tmb', 'rvk', 'pub']);
+	assert.equal(r.pay.pub, key.pub, 'pub');
+	assert.deepEqual(Object.keys((await Coz.Revoke({ ...gk }, 'why')).pay), ['alg', 'now', 'tmb', 'rvk', 'msg', 'pub']);
+	const w = await Coz.RevokeWithKey({ ...gk });
+	assert.deepEqual(w.key, { alg: 'ES256', pub: key.pub, tmb: key.tmb });
+	assert.equal(await Coz.Verify(JSON.stringify(w), w.key), true, 'Verify with attached key');
+});

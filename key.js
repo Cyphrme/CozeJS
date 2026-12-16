@@ -17,6 +17,7 @@ export {
 	Consistent,
 	CheckConsistent,
 	Revoke,
+	RevokeWithKey,
 	IsRevoked,
 
 	KeyCanon,
@@ -337,7 +338,8 @@ function bytesToBigInt(b) {
 
 /**
 Revoke generates a self revoke message and sets the input key as revoked.
-'rvk' will be set on given cozKey.
+'rvk' will be set on given cozKey.  Like Go, Revoke includes `pub` in
+`pay` when `pub` is at most 132 bytes.
 @param   {Key}       cozKey  Private Coz key.
 @param   {string}    [msg]   Optional, human readable non programmatic reason for revoking the key.
 @returns {Coz}               Signed revoke Coz.
@@ -351,11 +353,22 @@ async function Revoke(cozKey, msg) {
 	let Coz = await import('./coz.js');
 
 	var coz = {};
-	coz.pay = {};
+	// Built in Go's field order: alg, now, tmb, rvk, then msg and pub.
+	coz.pay = { alg: cozKey.alg };
+	coz.pay.rvk = Math.round((Date.now() / 1000)); // Javascript's Date converted to Unix time.
+	const rvk = coz.pay.rvk;
+	delete coz.pay.rvk;
+	coz.pay.now = rvk;
+	coz.pay.tmb = await Thumbprint(cozKey);
+	coz.pay.rvk = rvk; // Reinserted after tmb, where Go puts it.
 	if (!isEmpty(msg)) { // Optional revoke message. 
 		coz.pay.msg = msg;
 	}
-	coz.pay.rvk = Math.round((Date.now() / 1000)); // Javascript's Date converted to Unix time.
+	// Classical keys carry pub in pay so the revoke is self-contained; larger
+	// post-quantum keys go in the coz's key instead (see RevokeWithKey).
+	if (B64ToUint8Array(cozKey.pub).length <= revokePubMax) {
+		coz.pay.pub = cozKey.pub;
+	}
 
 	// Enforce revoke message max size to prevent DoS.
 	if (Coz.RVK_MAX_SIZE > 0) {
@@ -369,11 +382,8 @@ async function Revoke(cozKey, msg) {
 	// key.rvk and then set back afterward, otherwise set key with new revoke.
 	let prevRvk = cozKey.rvk;
 	delete cozKey.rvk;
-	// Set alg, tmb, and now as Sign does, but now is rvk, so the two are equal.
+	// alg, tmb, and now are set above; now is rvk, so the two are equal.
 	// Sign would set now again, and it could differ from rvk by a second.
-	coz.pay.alg = cozKey.alg;
-	coz.pay.tmb = await Thumbprint(cozKey);
-	coz.pay.now = coz.pay.rvk;
 	coz = await Coz.SignCozRaw(coz, cozKey);
 	if (prevRvk !== undefined) {
 		cozKey.rvk = prevRvk;
@@ -383,6 +393,25 @@ async function Revoke(cozKey, msg) {
 
 	return coz
 };
+
+// revokePubMax is the largest pub that Revoke puts in pay: ES512's 132 bytes,
+// the largest classical pub.
+const revokePubMax = 132;
+
+/**
+RevokeWithKey returns a signed revoke coz with the public key in `key`, for
+keys whose `pub` is too large for a revoke `pay`.  Like Revoke, it takes an
+optional message and sets `rvk` on the key.
+@param   {Key}       cozKey  Private Coz key.
+@param   {string}    [msg]   Optional, human readable non programmatic reason for revoking the key.
+@returns {Coz}               Signed revoke Coz with `key` set to alg, pub, and tmb.
+@throws  {CozError}
+ */
+async function RevokeWithKey(cozKey, msg) {
+	const coz = await Revoke(cozKey, msg);
+	coz.key = { alg: cozKey.alg, pub: cozKey.pub, tmb: cozKey.tmb }; // Never prv.
+	return coz;
+}
 
 /**
 IsRevoked returns true if the given Key is marked as revoked.
