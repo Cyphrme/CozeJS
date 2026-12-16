@@ -9,7 +9,7 @@ extra and is noted in its doc comment and in the README.
 
 Supported algorithms are ES256, ES384, and ES512 through SubtleCrypto. The
 optional noble bundle (`noble/coz_noble.min.js`) adds ES256k, Ed25519,
-Ed25519ph, Ed448, and Ed448ph.
+Ed25519ph, Ed448, Ed448ph, and BLS12-381.
 
 > [!NOTE]
 > The project was formerly named "Coze" / "CozeJS". Use "Coz" and "CozJS".

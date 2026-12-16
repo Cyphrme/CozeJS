@@ -49,6 +49,7 @@ const Algs = {
 	Ed25519ph: "Ed25519ph",
 	Ed448: "Ed448",
 	Ed448ph: "Ed448ph",
+	BLS12381: "BLS12-381",
 	SHA224: "SHA-224",
 	SHA256: "SHA-256",
 	SHA384: "SHA-384",
@@ -76,6 +77,7 @@ GenAlgs holds all of the supported Coz Genus algorithms.
 const GenAlgs = {
 	ECDSA: "ECDSA",
 	EdDSA: "EdDSA",
+	BLS: "BLS",
 	SHA2: "SHA2",
 	SHA3: "SHA3",
 };
@@ -91,6 +93,7 @@ const Curves = {
 	Secp256k1: "secp256k1",
 	Curve25519: "Curve25519",
 	Curve448: "Curve448",
+	BLS12381: "BLS12-381",
 };
 
 /**
@@ -139,7 +142,7 @@ function Params(alg) {
 }
 
 /**
-Genus returns the genus for an alg (ECDSA, EdDSA, SHA-2, SHA-3).
+Genus returns the genus for an alg (ECDSA, EdDSA, BLS, SHA-2, SHA-3).
 See notes on the Go implementation of Coz for more on genus.
 @param   {Alg}   alg
 @returns {Gen}
@@ -158,6 +161,8 @@ function Genus(alg) {
 		case Algs.Ed448:
 		case Algs.Ed448ph:
 			return GenAlgs.EdDSA;
+		case Algs.BLS12381:
+			return GenAlgs.BLS;
 		case Algs.SHA224:
 		case Algs.SHA256:
 		case Algs.SHA384:
@@ -193,6 +198,7 @@ function Family(alg) {
 		case Algs.Ed25519ph:
 		case Algs.Ed448:
 		case Algs.Ed448ph:
+		case Algs.BLS12381:
 			return FamAlgs.EC;
 		case Algs.SHA224:
 		case Algs.SHA256:
@@ -226,6 +232,7 @@ function HashAlg(alg) {
 		case Algs.SHA256:
 		case Algs.ES256:
 		case Algs.ES256k:
+		case Algs.BLS12381:
 			return Algs.SHA256;
 		case Algs.SHA384:
 		case Algs.ES384:
@@ -301,6 +308,8 @@ See notes on the Go implementation of Coz for more.
 */
 function SigSize(alg) {
 	switch (alg) {
+		case Algs.BLS12381:
+			return 48 // Compressed G1 point.
 		case Algs.ES224:
 			return 56
 		case Algs.ES256:
@@ -347,6 +356,8 @@ function PubSize(alg) {
 			return 64
 		case Algs.ES384:
 			return 96
+		case Algs.BLS12381:
+			return 96 // Compressed G2 point.
 		case Algs.ES512:
 			return 132 // X and Y are 66 bytes (Rounded up for P521)
 		default:
@@ -374,6 +385,7 @@ function PrvSize(alg) {
 		case Algs.ES256k:
 		case Algs.Ed25519:
 		case Algs.Ed25519ph:
+		case Algs.BLS12381:
 			return 32
 		case Algs.ES384:
 			return 48
@@ -416,6 +428,8 @@ function Curve(alg) {
 		case Algs.Ed448:
 		case Algs.Ed448ph:
 			return Curves.Curve448;
+		case Algs.BLS12381:
+			return Curves.BLS12381;
 	}
 }
 
@@ -435,6 +449,7 @@ function Use(alg) {
 			throw new CozError("UNKNOWN_ALG", "alg.Use: unsupported algorithm: " + alg);
 		case GenAlgs.EdDSA:
 		case GenAlgs.ECDSA:
+		case GenAlgs.BLS:
 			return Uses.Sig;
 		case GenAlgs.SHA2:
 		case GenAlgs.SHA3:

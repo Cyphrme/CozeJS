@@ -7,6 +7,8 @@ import { CozError } from '../errors.js';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { ed25519, ed25519ph } from '@noble/curves/ed25519.js';
 import { ed448, ed448ph } from '@noble/curves/ed448.js';
+import { bls12_381, bls12_381_Fr } from '@noble/curves/bls12-381.js';
+import { bytesToNumberBE } from '@noble/curves/utils.js';
 import { sha224 } from '@noble/hashes/sha2.js';
 import { sha3_224, sha3_256, sha3_384, sha3_512, shake128, shake256 } from '@noble/hashes/sha3.js';
 
@@ -201,6 +203,91 @@ function newEd448(eddsa) {
 	};
 }
 
+////////////////
+//  BLS12-381
+////////////////
+
+// bls is min-signature BLS12-381, pub in G2 and sig in G1, whose default DST is
+// the basic ciphersuite's BLS_SIG_BLS12381G1_XMD:SHA-256_SSWU_RO_NUL_, as Go's.
+const bls = bls12_381.shortSignatures;
+
+/**
+blsPrv checks that prv is a 32 byte scalar in [1, r-1], since noble reduces
+larger scalars mod r and Go rejects them.
+@param   {Uint8Array}  prv
+@returns {Uint8Array}
+@throws  {CozError}
+*/
+function blsPrv(prv) {
+	if (prv.length !== 32) {
+		throw new CozError("KEY", "incorrect prv length");
+	}
+	const d = bytesToNumberBE(prv);
+	if (d === 0n || d >= bls12_381_Fr.ORDER) {
+		throw new CozError("KEY", "prv is not in [1, r-1]");
+	}
+	return prv;
+}
+
+/**
+blsPub decodes the compressed G2 pub.  noble rejects points off the curve or
+outside the order r subgroup, and Go also rejects the point at infinity.
+@param   {Uint8Array}  pub
+@returns {object}      noble G2 point.
+@throws  {error}
+*/
+function blsPub(pub) {
+	if (pub.length !== 96) {
+		throw new CozError("KEY", "incorrect pub length");
+	}
+	const p = bls12_381.G2.Point.fromBytes(pub);
+	if (p.is0()) {
+		throw new CozError("KEY", "pub is the point at infinity");
+	}
+	return p;
+}
+
+/** @type {SigAlgImpl} */
+const blsImpl = {
+	/** NewKey generates a BLS12-381 prv and pub. */
+	NewKey: function () {
+		const prv = bls.keygen().secretKey;
+		return { prv: prv, pub: blsImpl.Pub(prv) };
+	},
+	/** Pub returns the compressed G2 pub for prv. */
+	Pub: function (prv) {
+		return bls.getPublicKey(blsPrv(prv)).toBytes();
+	},
+	/** PubValid reports whether pub is a valid G2 point other than infinity. */
+	PubValid: function (pub) {
+		try {
+			blsPub(pub);
+			return true;
+		} catch (e) {
+			return false;
+		}
+	},
+	/** Sign signs msg, which BLS hashes to G1 itself, deterministically. */
+	Sign: function (prv, msg) {
+		return bls.sign(bls.hash(msg), blsPrv(prv)).toBytes();
+	},
+	/**
+	Verify verifies the compressed G1 sig.  Like Go, it rejects a sig that is
+	infinity or outside the order r subgroup, which would make sigs malleable.
+	*/
+	Verify: function (pub, msg, sig) {
+		if (sig.length !== 48) {
+			return false;
+		}
+		try {
+			const s = bls.Signature.fromBytes(sig); // Checks the subgroup.
+			return !s.is0() && bls.verify(s, bls.hash(msg), blsPub(pub));
+		} catch (e) {
+			return false;
+		}
+	},
+};
+
 /**
 NobleSigs holds the noble implementations of Coz signing algs.
 @type {Object<string, SigAlgImpl>}
@@ -211,6 +298,7 @@ const NobleSigs = {
 	Ed25519ph: ed25519phImpl,
 	Ed448: newEd448(ed448),
 	Ed448ph: newEd448(ed448ph),
+	"BLS12-381": blsImpl,
 };
 
 /**

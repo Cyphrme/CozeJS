@@ -11,9 +11,9 @@ it as an ES module:
 	[GitHub raw](https://raw.githubusercontent.com/Cyphrme/CozJS/master/coz.min.js),
 	or from [GitHub Pages](https://cyphrme.github.io/CozJS/verifier/coz.min.js).
 - `noble/coz_noble.min.js`, a drop in replacement, additionally supports the
-	algorithms SubtleCrypto lacks (ES256k, Ed25519, Ed25519ph, Ed448, Ed448ph, and
-	the hashes SHA-224, SHA3-224, SHA3-256, SHA3-384, SHA3-512, SHAKE128, and
-	SHAKE256).  See "Optional noble bundle" below.
+	algorithms SubtleCrypto lacks (ES256k, Ed25519, Ed25519ph, Ed448, Ed448ph,
+	BLS12-381, and the hashes SHA-224, SHA3-224, SHA3-256, SHA3-384, SHA3-512,
+	SHAKE128, and SHAKE256).  See "Optional noble bundle" below.
 
 Or clone the repository: `git clone https://github.com/Cyphrme/CozJS.git`.
 
@@ -144,7 +144,8 @@ Then go to `https://localhost:8082`.
 	curves P-224, the [W3C recommendation omits
 	it](https://www.w3.org/TR/WebCryptoAPI/#dfn-EcKeyGenParams) and thus is not
 	implemented in Javascript.  Core CozJS supports ES256, ES384, and ES512, and
-	the optional noble bundle adds ES256k, Ed25519, Ed25519ph, Ed448, and Ed448ph.
+	the optional noble bundle adds ES256k, Ed25519, Ed25519ph, Ed448, Ed448ph,
+	and BLS12-381.
 
 - **Ed25519** — The W3C Web Cryptography API recommendation omits Ed25519, so an
 	external package that implements the Ed25519 primitive is needed.  The
@@ -162,8 +163,8 @@ Then go to `https://localhost:8082`.
 
 ## Optional noble bundle
 `noble/coz_noble.min.js` is a drop in replacement for `coz.min.js` that adds
-ES256k, Ed25519, Ed25519ph, Ed448, and Ed448ph, and the hashes SHA-224, SHA3-224,
-SHA3-256, SHA3-384, SHA3-512, SHAKE128, and SHAKE256, using
+ES256k, Ed25519, Ed25519ph, Ed448, Ed448ph, and BLS12-381, and the hashes
+SHA-224, SHA3-224, SHA3-256, SHA3-384, SHA3-512, SHAKE128, and SHAKE256, using
 [@noble/curves](https://github.com/paulmillr/noble-curves) and
 [@noble/hashes](https://github.com/paulmillr/noble-hashes).  The core and standard
 bundles stay SubtleCrypto only with no dependencies, and without the noble bundle
@@ -194,6 +195,9 @@ deterministically, so signatures match Go byte for byte:
 - Ed25519ph verifies with ZIP-215 rules, like Ed25519 and Go Coz.
 - Ed448 and Ed448ph verify cofactored, reject S >= L and non-canonical points,
 	and allow low-order points, as Go Coz does.  They hash with 64 byte SHAKE256.
+- BLS12-381 is min-signature BLS with the basic ciphersuite, like Go Coz.  It
+	signs `cad` itself, since BLS hashes the message to the curve.  It rejects a
+	prv of 0 or >= r, and a pub or sig that is infinity or outside the subgroup.
 
 The hashes are all of Go Coz's hashes.  Core computes the SHA-2 hashes marked
 "core" and the noble bundle adds the rest, with the digest sizes Go Coz uses:
