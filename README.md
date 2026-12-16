@@ -14,6 +14,9 @@ it as an ES module:
 	algorithms SubtleCrypto lacks (ES256k, Ed25519, Ed25519ph, Ed448, Ed448ph,
 	BLS12-381, and the hashes SHA-224, SHA3-224, SHA3-256, SHA3-384, SHA3-512,
 	SHAKE128, and SHAKE256).  See "Optional noble bundle" below.
+- `noble_pq/coz_noble_pq.min.js`, a drop in replacement, adds the noble
+	bundle's algorithms and MLDSA65-Ed25519.  See "Optional noble PQ bundle"
+	below.
 
 Or clone the repository: `git clone https://github.com/Cyphrme/CozJS.git`.
 
@@ -188,8 +191,8 @@ commits are the commits npm published as 2.5.0.
 Alternatively, `npm ci` installs the same pinned versions under
 `node_modules`, and then `BUILD.sh` rebuilds the committed bundle exactly.
 
-Like Go Coz, each algorithm signs `cad` as the message and signs
-deterministically, so signatures match Go byte for byte:
+Like Go Coz, each algorithm signs `cad` as the message and, except
+MLDSA65-Ed25519, signs deterministically, so signatures match Go byte for byte:
 
 - ES256k signs SHA-256(`cad`) with low-S and rejects high-S.
 - Ed25519 verifies with ZIP-215 rules (as Go's ed25519consensus).
@@ -199,6 +202,26 @@ deterministically, so signatures match Go byte for byte:
 - BLS12-381 is min-signature BLS with the basic ciphersuite, like Go Coz.  It
 	signs `cad` itself, since BLS hashes the message to the curve.  It rejects a
 	prv of 0 or >= r, and a pub or sig that is infinity or outside the subgroup.
+- MLDSA65-Ed25519 is the RFC 10073 composite, like Go Coz.  Both halves sign M'
+	built from `cad`, and a sig is valid only if both verify.  The Ed25519 half
+	verifies with ZIP-215 rules.  The ML-DSA-65 half is hedged, FIPS 204's
+	default, so its sigs differ from Go's and from each other, but verify alike.
+	MLDSA65-Ed25519 is only in the noble PQ bundle, described next.
+
+## Optional noble PQ bundle
+`noble_pq/coz_noble_pq.min.js` is a drop in replacement for `coz.min.js` that
+adds everything the noble bundle adds, plus MLDSA65-Ed25519.  It is the only
+bundle that uses
+[`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum),
+pinned exactly at 0.8.0.  Without it, MLDSA65-Ed25519 throws "unsupported alg".
+
+To build it without npm, clone noble as above, plus post-quantum:
+```
+git clone --depth 1 -b 0.8.0 https://github.com/paulmillr/noble-post-quantum
+NOBLE_CURVES=$PWD/noble-curves NOBLE_HASHES=$PWD/noble-hashes \
+NOBLE_POST_QUANTUM=$PWD/noble-post-quantum COZJS=$PWD ./BUILD.sh
+```
+Alternatively, `npm ci` installs the pinned versions under `node_modules`.
 
 The hashes are all of Go Coz's hashes.  Core computes the SHA-2 hashes marked
 "core" and the noble bundle adds the rest, with the digest sizes Go Coz uses:
