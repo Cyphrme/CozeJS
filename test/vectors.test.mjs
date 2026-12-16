@@ -15,14 +15,20 @@ const { vectors } = JSON.parse(readFileSync(new URL('./golden.json', import.meta
 // anything else (SHA-224, SHAKE256) or unknown to alg.js are skipped for now.
 const digestAlgs = ['ES256', 'ES384', 'ES512', 'Ed25519', 'Ed25519ph'];
 
+// nobleAlgs are the algs the optional noble bundles add.
+const nobleAlgs = ['ES256k', 'Ed448', 'Ed448ph'];
+
 /**
-skipReason returns why vector v can't be checked yet, or false.
+skipReason returns why vector v can't be checked by the core bundle, or false.
 @param   {object}          v  Vector.
 @returns {string|false}
 */
 function skipReason(v) {
 	if (!digestAlgs.includes(v.alg)) {
-		return `${v.alg} is not supported by CozJS yet`;
+		if (nobleAlgs.includes(v.alg)) {
+			return `${v.alg} is not in the core bundle under test; it needs a noble bundle`;
+		}
+		return `${v.alg} is not supported by CozJS`;
 	}
 	if (Object.keys(v.coz.pay).length === 0) {
 		return 'Meta does not support the empty coz yet';
